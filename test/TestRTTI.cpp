@@ -18,6 +18,12 @@ namespace doctest
    };
 }
 
+namespace ResolveTestA::Shared { struct Item {}; }
+namespace ResolveTestB::Shared { struct Item {}; }
+namespace ResolveTestA::Other { struct Unique {}; }
+namespace ResolveExact { struct Item {}; }
+namespace ResolveTestA::ResolveExact { struct Item {}; }
+
 SCENARIO("Comparing different meta types with one another") {
    GIVEN("Reflected types") {
       const auto dmeta = MetaDataOf<Complex>();
@@ -187,6 +193,24 @@ SCENARIO("Testing ambiguous symbols") {
          REQUIRE(foundase.contains(CheckingWhatConverterGetsInherited_meta.GetDefinition()));
       }
    }
+}
+
+SCENARIO("Resolving data tokens by qualified suffix") {
+   const auto first = MetaDataOf<ResolveTestA::Shared::Item>();
+   const auto second = MetaDataOf<ResolveTestB::Shared::Item>();
+   const auto unique = MetaDataOf<ResolveTestA::Other::Unique>();
+   const auto exact = MetaDataOf<ResolveExact::Item>();
+   (void) MetaDataOf<ResolveTestA::ResolveExact::Item>();
+
+   REQUIRE(first == RTTI::Registry::ResolveMetaDataToken("ResolveTestA::Shared::Item"));
+   REQUIRE(second == RTTI::Registry::ResolveMetaDataToken("resolvetestb::shared::item"));
+   REQUIRE(unique == RTTI::Registry::ResolveMetaDataToken("other::unique"));
+   REQUIRE(exact == RTTI::Registry::ResolveMetaDataToken("ResolveExact::Item"));
+   REQUIRE_THROWS(RTTI::Registry::ResolveMetaDataToken("Shared::Item"));
+   REQUIRE(nullptr == RTTI::Registry::ResolveMetaDataToken("Missing::Unique"));
+   REQUIRE(nullptr == RTTI::Registry::ResolveMetaDataToken("ther::Unique"));
+   REQUIRE(nullptr == RTTI::Registry::ResolveMetaDataToken("::Other::Unique"));
+   REQUIRE(nullptr == RTTI::Registry::ResolveMetaDataToken("Unique"));
 }
 
 SCENARIO("Testing operators") {

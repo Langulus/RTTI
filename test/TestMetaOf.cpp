@@ -9,6 +9,7 @@
 //#include <Langulus/Testing/PackedPointers.hpp>
 #include <Langulus/MetaOf.hpp>
 
+struct CaseConflictingName { using CTTI_Named = Yes<"mYtYpE">; };
 
 ///                                                                           
 /// MARK: Empty meta data                                                     
@@ -356,6 +357,11 @@ SCENARIO("Testing reflection of names") {
       REQUIRE_THROWS(MetaDataOf<ConflictingName>());
       REQUIRE_THROWS(MetaDataOf<ConflictingName*>());
       REQUIRE_THROWS(MetaDataOf<ConflictingName const*>());
+      REQUIRE_THROWS(MetaDataOf<CaseConflictingName>());
+      REQUIRE_THROWS(MetaDataOf<CaseConflictingName>());
+      REQUIRE(MetaDataOf<ImplicitlyReflectedDataWithTraits>() ==
+         RTTI::Registry::GetMetaDataByToken("MyType"));
+      REQUIRE(RTTI::Registry::GetAmbiguousMeta("MyType").size() == 1);
 
       REQUIRE_THROWS(MetaVerbOf<Verbs::ConflictingByNegOp1>());
       REQUIRE_NOTHROW(MetaVerbOf<Verbs::ConflictingByNegOp2>()); // allowed because tokens differ in capitalization, and int hasn't been associated with a verb yet
@@ -384,6 +390,8 @@ SCENARIO("Testing reflection of names") {
       REQUIRE_THROWS(MetaTagOf<Tags::ConflictingName3* const>());
 
       REQUIRE_THROWS(MetaConstOf<Pi::ConflictingNumber>());
+      REQUIRE(MetaConstOf<Pi::Number>() ==
+         RTTI::Registry::GetMetaConstByToken("Pi::Number"));
    #endif
    
    //REQUIRE_THROWS(MetaDataOf<InvalidName1>());  // shouldn't compile

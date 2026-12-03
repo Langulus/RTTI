@@ -138,6 +138,35 @@ namespace Langulus::RTTI
       return foundToken->second;
    }
 
+   /// Resolve an exact data token or an unambiguous qualified suffix
+   auto Registry::ResolveMetaDataToken(Token const& token) -> DefinitionData const* {
+      if (const auto exact = GetMetaDataByToken(token))
+         return exact;
+
+      const auto last = Inner::ToLastToken(token);
+      if (last.size() == token.size() or token.starts_with("::"))
+         return nullptr;
+
+      const auto suffix = Inner::ToLowercase(token);
+      DefinitionData const* result = nullptr;
+      for (auto definition : GetAmbiguousMeta(last)) {
+         const auto data = dynamic_cast<DefinitionData const*>(definition);
+         if (not data)
+            continue;
+
+         const auto& name = data->mNameOfLowercased;
+         if (name.size() <= suffix.size() + 1
+         or not name.ends_with(suffix)
+         or name.substr(name.size() - suffix.size() - 2, 2) != "::")
+            continue;
+
+         LglsAssert(not result or result == data,
+            "Ambiguous data token", ": `", token, '`');
+         result = data;
+      }
+      return result;
+   }
+
    /// Get an existing constant definition by its CppNameOf                   
    ///   @param token the C++ name of the constant definition                 
    ///   @return the definition, or nullptr if not found                      
@@ -476,14 +505,9 @@ namespace Langulus::RTTI
       );
       
       auto lowercased_token = Inner::ToLowercase(token);
-      // LOCAL (not upstream): instances of the same template (e.g. TVector<float,4>
-      // and TVector<uint8_t,4>, TAngle<double> and TAngle<float>) produce the same
-      // scripting token on wip. Keep the first owner of the token instead of
-      // failing; the type is still registered and found by its C++ name.
-      const bool tokenTaken = mMetaDataByToken.contains(lowercased_token);
-      if (tokenTaken) {
-         Logger::Warning("Data token conflict", " between ", cppname, " and ",
-            mMetaDataByToken.at(lowercased_token)->mCppNameOf, " - token kept by the latter");
+      if (mMetaDataByToken.contains(lowercased_token)) {
+         LglsError("Data token conflict", " between ", cppname, " and ",
+            mMetaDataByToken.at(lowercased_token)->mCppNameOf);
       }
       if (mMetaConstantsByToken.contains(lowercased_token)) {
          LglsError("Token conflict", " between data ", cppname, " and constant ",
@@ -504,8 +528,7 @@ namespace Langulus::RTTI
       // @important notice how key is made from heap-allocated          
       // member variable. This guarantees, that if a boundary is        
       // unloaded, the name data remains untouched on the heap          
-      if (not tokenTaken)
-         mMetaDataByToken[meta->mNameOfLowercased] = meta;
+      mMetaDataByToken[meta->mNameOfLowercased] = meta;
 
       // Index by whole & last lowercase token                          
       mMetaAmbiguous[::std::string{meta->mNameOfLowercased}].insert(meta);
@@ -556,14 +579,9 @@ namespace Langulus::RTTI
          LglsError("Token conflict", " between constant ", cppname, " and data ",
             mMetaDataByToken.at(lowercased_token)->mCppNameOf);
       }
-      // LOCAL (not upstream): instances of the same template (e.g. TVector<float,4>
-      // and TVector<uint8_t,4>, TAngle<double> and TAngle<float>) produce the same
-      // scripting token on wip. Keep the first owner of the token instead of
-      // failing; the type is still registered and found by its C++ name.
-      const bool tokenTaken = mMetaConstantsByToken.contains(lowercased_token);
-      if (tokenTaken) {
-         Logger::Warning("Constant token conflict", " between ", cppname, " and ",
-            mMetaConstantsByToken.at(lowercased_token)->mCppNameOf, " - token kept by the latter");
+      if (mMetaConstantsByToken.contains(lowercased_token)) {
+         LglsError("Constant token conflict", " between ", cppname, " and ",
+            mMetaConstantsByToken.at(lowercased_token)->mCppNameOf);
       }
 
       // If reached, then not found, so insert a new definition         
@@ -584,8 +602,7 @@ namespace Langulus::RTTI
       // @important notice how key is made from heap-allocated          
       // member variable. This guarantees, that if a boundary is        
       // unloaded, the name data remains untouched on the heap          
-      if (not tokenTaken)
-         mMetaConstantsByToken[meta->mNameOfLowercased] = meta;
+      mMetaConstantsByToken[meta->mNameOfLowercased] = meta;
 
       // Index by whole & last lowercase token                          
       mMetaAmbiguous[::std::string{meta->mNameOfLowercased}].insert(meta);

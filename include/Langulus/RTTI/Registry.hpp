@@ -77,6 +77,9 @@ namespace Langulus::RTTI
    public:
       LANGULUS_API(RTTI)
       static auto GetMetaDataByToken (Token const&) assumptious -> DefinitionData const*;
+      /// Exact token or unambiguous namespace-qualified suffix; throws if ambiguous
+      LANGULUS_API(RTTI)
+      static auto ResolveMetaDataToken(Token const&) -> DefinitionData const*;
       LANGULUS_API(RTTI)
       static auto GetMetaTagByToken  (Token const&) assumptious -> DefinitionTag const*;
       LANGULUS_API(RTTI)
