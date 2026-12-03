@@ -15,6 +15,8 @@
 #include <Langulus/RTTI/DefinitionConst.hpp>
 #include <Langulus/RTTI/DefinitionVerb.hpp>
 #include <ranges>
+#include <unordered_set>
+#include <vector>
 
 #if not LANGULUS_FEATURE(MANAGED_REFLECTION)
    #error "This file shouldn't be compiled if MANAGED_REFLECTION is disabled"
@@ -40,6 +42,8 @@ namespace Langulus::RTTI
       ///   definition itself!                                          
       template<class T>
       using MetaMap = ::std::unordered_map<Token, T>;
+      template<class T>
+      using OwnedMetaMap = ::std::unordered_map<::std::string, T>;
    
       // Definitions indexed by ID                                      
       template<class T>
@@ -68,9 +72,9 @@ namespace Langulus::RTTI
    
       // Database for ambiguous tokens                                  
       // All definitions indexed by their last lowercased token         
-      MetaMap<MetaSet> mMetaAmbiguous;
+      OwnedMetaMap<MetaSet> mMetaAmbiguous;
       // Meta data definitions, indexed by file extensions              
-      MetaMap<MetaSet> mFileDatabase;
+      OwnedMetaMap<MetaSet> mFileDatabase;
       
          
       /// Common way to extract something from the registry by ID             
@@ -80,6 +84,33 @@ namespace Langulus::RTTI
       auto GetMetaByID(auto const& where, size_t id) assumptious {
          LglsAssumeDevAndOptimize(id != 0, "Invalid ID");
          return where[id-1];
+      }
+
+      template<class D>
+      void UnregisterAmbiguousMeta(D const* definition, ::std::vector<Token> tokens) {
+         ::std::unordered_set<Token> uniqueTokens;
+         for (auto const& token : tokens) {
+            if (token.empty() or not uniqueTokens.insert(token).second)
+               continue;
+
+            const auto ambiguous = mMetaAmbiguous.find(::std::string{token});
+            if (ambiguous == mMetaAmbiguous.end()) {
+               #if LANGULUS_FEATURE_LOGGING()
+                  Logger::Warning("Missing ambiguous token `", token,
+                     "` while unregistering metadata");
+               #endif
+               continue;
+            }
+
+            if (not ambiguous->second.erase(definition)) {
+               #if LANGULUS_FEATURE_LOGGING()
+                  Logger::Warning("Metadata missing from ambiguous token `",
+                     token, "`");
+               #endif
+            }
+            if (ambiguous->second.empty())
+               mMetaAmbiguous.erase(ambiguous);
+         }
       }
    }
    
@@ -245,7 +276,8 @@ namespace Langulus::RTTI
    assumptious -> MetaSet const& {
       LglsAssumeUser(not token.contains(' '), "Token shouldn't contain spaces");
       static const MetaSet fallback {};
-      const auto foundToken = mMetaAmbiguous.find(Inner::ToLowercase(token));
+      const auto foundToken = mMetaAmbiguous.find(
+         ::std::string{Inner::ToLowercase(token)});
       if (foundToken == mMetaAmbiguous.end())
          return fallback;
       return foundToken->second;
@@ -385,7 +417,8 @@ namespace Langulus::RTTI
    assumptious -> MetaSet const& {
       LglsAssumeUser(not token.contains(' '), "Token shouldn't contain spaces");
       static const MetaSet fallback {};
-      const auto foundToken = mFileDatabase.find(Inner::ToLowercase(token));
+      const auto foundToken = mFileDatabase.find(
+         ::std::string{Inner::ToLowercase(token)});
       if (foundToken == mFileDatabase.end())
          return fallback;
       return foundToken->second;
@@ -475,8 +508,9 @@ namespace Langulus::RTTI
          mMetaDataByToken[meta->mNameOfLowercased] = meta;
 
       // Index by whole & last lowercase token                          
-      mMetaAmbiguous[meta->mNameOfLowercased].insert(meta);
-      mMetaAmbiguous[Inner::ToLastToken(meta->mNameOfLowercased)].insert(meta);
+      mMetaAmbiguous[::std::string{meta->mNameOfLowercased}].insert(meta);
+      mMetaAmbiguous[::std::string{
+         Inner::ToLastToken(meta->mNameOfLowercased)}].insert(meta);
       return *meta;
    }
 
@@ -554,8 +588,9 @@ namespace Langulus::RTTI
          mMetaConstantsByToken[meta->mNameOfLowercased] = meta;
 
       // Index by whole & last lowercase token                          
-      mMetaAmbiguous[meta->mNameOfLowercased].insert(meta);
-      mMetaAmbiguous[Inner::ToLastToken(meta->mNameOfLowercased)].insert(meta);
+      mMetaAmbiguous[::std::string{meta->mNameOfLowercased}].insert(meta);
+      mMetaAmbiguous[::std::string{
+         Inner::ToLastToken(meta->mNameOfLowercased)}].insert(meta);
       return *meta;
    }
 
@@ -616,7 +651,8 @@ namespace Langulus::RTTI
 
       // Index by whole & last lowercase token                          
       mMetaAmbiguous[meta->mNameOf].insert(meta);
-      mMetaAmbiguous[Inner::ToLastToken(meta->mNameOf)].insert(meta);
+      mMetaAmbiguous[::std::string{
+         Inner::ToLastToken(meta->mNameOf)}].insert(meta);
       return *meta;
    }
 
@@ -745,18 +781,20 @@ namespace Langulus::RTTI
 
       // Index by whole & last lowercase positive token                 
       mMetaAmbiguous[meta->mNameOf].insert(meta);
-      mMetaAmbiguous[Inner::ToLastToken(meta->mNameOf)].insert(meta);
+      mMetaAmbiguous[::std::string{
+         Inner::ToLastToken(meta->mNameOf)}].insert(meta);
 
       if (not meta->mNameOfReverse.empty()) {
          // Index by whole & last lowercase negative token              
          mMetaAmbiguous[meta->mNameOfReverse].insert(meta);
-         mMetaAmbiguous[Inner::ToLastToken(meta->mNameOfReverse)].insert(meta);
+         mMetaAmbiguous[::std::string{
+            Inner::ToLastToken(meta->mNameOfReverse)}].insert(meta);
       }
 
       if (not meta->mOperatorStripped.empty())
-         mMetaAmbiguous[meta->mOperatorStripped].insert(meta);
+         mMetaAmbiguous[::std::string{meta->mOperatorStripped}].insert(meta);
       if (not meta->mOperatorReverseStripped.empty())
-         mMetaAmbiguous[meta->mOperatorReverseStripped].insert(meta);
+         mMetaAmbiguous[::std::string{meta->mOperatorReverseStripped}].insert(meta);
       return *meta;
    }
 
@@ -770,9 +808,9 @@ namespace Langulus::RTTI
       LglsAssumeDevAndOptimize(type, "Bad meta data for file extension: ", token);
 
       //const auto lc = Inner::ToLowercase(token);
-      const auto foundToken = mFileDatabase.find(token);
+      const auto foundToken = mFileDatabase.find(::std::string{token});
       if (foundToken == mFileDatabase.end())
-         mFileDatabase[token].insert({type});
+         mFileDatabase[::std::string{token}].insert({type});
       else
          foundToken->second.insert(type);
    }
@@ -809,14 +847,14 @@ namespace Langulus::RTTI
          );
 
          // Remove from indexing by ID                                  
-         if (mMetaConstantsByID[definition->mID] == definition)
-            mMetaConstantsByID[definition->mID] = nullptr;
+         if (GetMetaByID(mMetaConstantsByID, definition->mID) == definition)
+            mMetaConstantsByID[definition->mID - 1] = nullptr;
 
          // Remove from the ambiguity map                               
-         const auto ambiguous = mMetaAmbiguous.find(definition->mNameOfLowercased);
-         ambiguous->second.erase(definition);
-         if (ambiguous->second.empty())
-            mMetaAmbiguous.erase(ambiguous);
+         UnregisterAmbiguousMeta(definition, {
+            definition->mNameOfLowercased,
+            Inner::ToLastToken(definition->mNameOfLowercased)
+         });
 
          // Finally, remove it from registry (delete unique_ptr)        
          mMetaConstantsByToken.erase(definition->mNameOfLowercased);
@@ -868,14 +906,31 @@ namespace Langulus::RTTI
          );
 
          // Remove from indexing by ID                                  
-         if (mMetaDataByID[definition->mID] == definition)
-            mMetaDataByID[definition->mID] = nullptr;
+         if (GetMetaByID(mMetaDataByID, definition->mID) == definition)
+            mMetaDataByID[definition->mID - 1] = nullptr;
 
          // Remove from the ambiguity map                               
-         const auto ambiguous = mMetaAmbiguous.find(definition->mNameOfLowercased);
-         ambiguous->second.erase(definition);
-         if (ambiguous->second.empty())
-            mMetaAmbiguous.erase(ambiguous);
+         UnregisterAmbiguousMeta(definition, {
+            definition->mNameOfLowercased,
+            Inner::ToLastToken(definition->mNameOfLowercased)
+         });
+
+         for (auto& other : mMetaDataByCppName) {
+            auto* otherDefinition = other.second.get();
+            if (otherDefinition == definition)
+               continue;
+
+            if (otherDefinition->mDeptr == definition)
+               otherDefinition->mDeptr = nullptr;
+            if (otherDefinition->mAddPtr == definition)
+               otherDefinition->mAddPtr = nullptr;
+            if (otherDefinition->mAddConst == definition)
+               otherDefinition->mAddConst = nullptr;
+            if (otherDefinition->mDecvqAll == definition)
+               otherDefinition->mDecvqAll = nullptr;
+            if (otherDefinition->mDecvqOnce == definition)
+               otherDefinition->mDecvqOnce = nullptr;
+         }
 
          // Finally, remove it from registry (destroys unique_ptr)      
          mMetaDataByToken.erase(definition->mNameOfLowercased);
@@ -904,14 +959,14 @@ namespace Langulus::RTTI
          );
 
          // Remove from indexing by ID                                  
-         if (mMetaTagsByID[definition->mID] == definition)
-            mMetaTagsByID[definition->mID] = nullptr;
+         if (GetMetaByID(mMetaTagsByID, definition->mID) == definition)
+            mMetaTagsByID[definition->mID - 1] = nullptr;
 
          // Remove from the ambiguity map                               
-         const auto ambiguous = mMetaAmbiguous.find(definition->mNameOfLowercased);
-         ambiguous->second.erase(definition);
-         if (ambiguous->second.empty())
-            mMetaAmbiguous.erase(ambiguous);
+         UnregisterAmbiguousMeta(definition, {
+            definition->mNameOfLowercased,
+            Inner::ToLastToken(definition->mNameOfLowercased)
+         });
 
          // Finally, remove it from registry (destroys unique_ptr)      
          mMetaTagsByToken.erase(definition->mNameOfLowercased);
@@ -947,21 +1002,22 @@ namespace Langulus::RTTI
          }
 
          // Remove from indexing by ID                                  
-         if (mMetaVerbsByID[definition->mID] == definition)
-            mMetaVerbsByID[definition->mID] = nullptr;
+         if (GetMetaByID(mMetaVerbsByID, definition->mID) == definition)
+            mMetaVerbsByID[definition->mID - 1] = nullptr;
 
          // Remove from the ambiguity map                               
-         const auto ambiguous = mMetaAmbiguous.find(definition->mNameOf);
-         ambiguous->second.erase(definition);
-         if (ambiguous->second.empty())
-            mMetaAmbiguous.erase(ambiguous);
-
+         ::std::vector<Token> ambiguousTokens {
+            definition->mNameOf,
+            Inner::ToLastToken(definition->mNameOf),
+            definition->mOperatorStripped,
+            definition->mOperatorReverseStripped
+         };
          if (not definition->mNameOfReverse.empty()) {
-            const auto ambiguous_rev = mMetaAmbiguous.find(definition->mNameOfReverse);
-            ambiguous_rev->second.erase(definition);
-            if (ambiguous_rev->second.empty())
-               mMetaAmbiguous.erase(ambiguous_rev);
+            ambiguousTokens.emplace_back(definition->mNameOfReverse);
+            ambiguousTokens.emplace_back(
+               Inner::ToLastToken(definition->mNameOfReverse));
          }
+         UnregisterAmbiguousMeta(definition, LglsMov(ambiguousTokens));
 
          // Remove from the token map                                   
          mMetaVerbsByToken.erase(definition->mNameOf);
