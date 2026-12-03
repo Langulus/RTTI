@@ -1046,7 +1046,7 @@ namespace Langulus::RTTI
                "Operator ", Logger::DarkGreen, definition->mOperator,
                Logger::Red, " unregistered"
             );
-            mMetaVerbsByToken.erase(definition->mOperator);
+            mMetaVerbsByToken.erase(definition->mOperatorStripped);
          }
          
          if (not definition->mOperatorReverse.empty()) {
@@ -1054,7 +1054,7 @@ namespace Langulus::RTTI
                "Operator ", Logger::DarkGreen, definition->mOperatorReverse,
                Logger::Red, " unregistered"
             );
-            mMetaVerbsByToken.erase(definition->mOperatorReverse);
+            mMetaVerbsByToken.erase(definition->mOperatorReverseStripped);
          }
 
          // Finally, remove it from registry (destroys unique_ptr)      
