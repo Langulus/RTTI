@@ -7,6 +7,9 @@
 ///                                                                           
 #include <Langulus/Testing/CommonTypes.hpp>
 #include <Langulus/MetaOf.hpp>
+#if LANGULUS_FEATURE(LOGGING) and not defined(LANGULUS_LOGGER_DISABLE_ERRORS)
+   #include <Langulus/Logger.hpp>
+#endif
 
 namespace doctest
 {
@@ -23,6 +26,123 @@ namespace ResolveTestB::Shared { struct Item {}; }
 namespace ResolveTestA::Other { struct Unique {}; }
 namespace ResolveExact { struct Item {}; }
 namespace ResolveTestA::ResolveExact { struct Item {}; }
+
+namespace ExactMatchTests {
+   struct Component { using CTTI_DefineTag = NamedTag<"ExactComponent">; };
+   struct Key { using CTTI_DefineTag = NamedTag<"Keyboard::ExactComponent">; };
+   struct ClashTag { using CTTI_DefineTag = NamedTag<"ExactClash">; };
+   struct ClashData { using CTTI_Named = Yes<"ExactClash">; };
+   struct QualifiedClash { using CTTI_DefineTag = NamedTag<"Keyboard::ExactClash">; };
+   struct Datum { using CTTI_Named = Yes<"ExactDatum">; };
+   struct QualifiedDatum { using CTTI_DefineTag = NamedTag<"Keyboard::ExactDatum">; };
+   struct FirstPartial { using CTTI_DefineTag = NamedTag<"First::NoExact">; };
+   struct SecondPartial { using CTTI_DefineTag = NamedTag<"Second::NoExact">; };
+   struct QualifiedPlus { using CTTI_DefineTag = NamedTag<"Math::+">; };
+   struct QualifiedMinus { using CTTI_DefineTag = NamedTag<"Math::-">; };
+   struct Destroy {};
+   struct NumberButNamedByCTTI {};
+}
+
+#if LANGULUS_FEATURE(MANAGED_REFLECTION)
+enum ConstantCollisionValue {
+   CollisionCheckFirst = 104729,
+   CollisionCheckSecond = 104723,
+   CollisionCheckThird = 104717
+};
+
+struct ConstantCollisionOwner {
+   int mValue;
+   ConstantCollisionOwner(ConstantCollisionValue value) : mValue {value} {}
+   using CTTI_Values = Types<
+      NamedValue<CollisionCheckThird, "CollisionCheck::OwnerFirst">,
+      NamedValue<CollisionCheckThird, "CollisionCheck::OwnerAlias">
+   >;
+};
+
+#if LANGULUS_FEATURE(LOGGING) and not defined(LANGULUS_LOGGER_DISABLE_ERRORS)
+struct ConstantCollisionLog final : Logger::Interface {
+   mutable std::string mText;
+   ConstantCollisionLog() { Logger::AttachRedirector(this); }
+   ~ConstantCollisionLog() { Logger::DettachRedirector(this); }
+   void Write(std::string_view const& text) const noexcept override { mText += text; }
+   void Write(Logger::Style) const noexcept override {}
+   void NewLine() const noexcept override {}
+   void Clear() const noexcept override {}
+   auto GetFilename() const noexcept -> std::string_view override { return {}; }
+};
+#endif
+
+TEST_CASE("Conflicting names for the same constant are reported") {
+   using First = NamedValue<CollisionCheckFirst, "CollisionCheck::First">;
+   using SameName = NamedValue<CollisionCheckFirst, "collisioncheck::FIRST">;
+   using Alias = NamedValue<CollisionCheckFirst, "CollisionCheck::Alias">;
+   using Automatic = NamedValue<CollisionCheckSecond>;
+   using AutomaticAlias = NamedValue<CollisionCheckSecond, "CollisionCheck::AutomaticAlias">;
+
+   const auto first = RTTI::DefinitionConst::Reflect<int, First>();
+   REQUIRE(first);
+   REQUIRE((RTTI::DefinitionConst::Reflect<long long, SameName>() == first));
+   REQUIRE_THROWS_AS((RTTI::DefinitionConst::Reflect<int, Alias>()), RTTI::MetaException);
+   REQUIRE_THROWS_AS((RTTI::DefinitionConst::Reflect<long long, Alias>()), RTTI::MetaException);
+   REQUIRE(RTTI::Registry::GetMetaConstByToken("CollisionCheck::First") == first);
+   REQUIRE_FALSE(RTTI::Registry::GetMetaConstByToken("CollisionCheck::Alias"));
+
+   const auto automatic = RTTI::DefinitionConst::Reflect<int, Automatic>();
+   REQUIRE(automatic);
+   REQUIRE((RTTI::DefinitionConst::Reflect<int, Automatic>() == automatic));
+   REQUIRE_THROWS_AS((RTTI::DefinitionConst::Reflect<int, AutomaticAlias>()), RTTI::MetaException);
+}
+
+TEST_CASE("Constant collisions are reported during data reflection") {
+   #if LANGULUS_FEATURE(LOGGING) and not defined(LANGULUS_LOGGER_DISABLE_ERRORS)
+      ConstantCollisionLog log;
+      REQUIRE(MetaDataOf<ConstantCollisionOwner>());
+      REQUIRE(RTTI::Registry::GetMetaConstByToken("CollisionCheck::OwnerFirst"));
+      REQUIRE_FALSE(RTTI::Registry::GetMetaConstByToken("CollisionCheck::OwnerAlias"));
+      INFO(log.mText);
+      REQUIRE(log.mText.find("Constant value conflict") != std::string::npos);
+      REQUIRE(log.mText.find("CollisionCheck::OwnerFirst") != std::string::npos);
+      REQUIRE(log.mText.find("CollisionCheck::OwnerAlias") != std::string::npos);
+   #else
+      REQUIRE_THROWS_AS(MetaDataOf<ConstantCollisionOwner>(), RTTI::MetaException);
+   #endif
+}
+#endif
+
+TEST_CASE("Exact names take precedence over namespaced matches") {
+   const auto component = MetaTagOf<ExactMatchTests::Component>();
+   (void) MetaTagOf<ExactMatchTests::Key>();
+   REQUIRE(RTTI::Registry::DisambiguateMeta("exactcomponent") == component.GetDefinition());
+   REQUIRE(RTTI::Registry::DisambiguateMeta("EXACTCOMPONENT") == component.GetDefinition());
+
+   const auto create = MetaVerbOf<Verbs::TestCreate>();
+   (void) MetaDataOf<N1::Create>();
+   (void) MetaDataOf<ExactMatchTests::Destroy>();
+   REQUIRE(RTTI::Registry::DisambiguateMeta("create") == create.GetDefinition());
+   REQUIRE(RTTI::Registry::DisambiguateMeta("destroy") == create.GetDefinition());
+   (void) MetaTagOf<ExactMatchTests::QualifiedPlus>();
+   (void) MetaTagOf<ExactMatchTests::QualifiedMinus>();
+   REQUIRE(RTTI::Registry::DisambiguateMeta("+") == create.GetDefinition());
+   REQUIRE(RTTI::Registry::DisambiguateMeta("-") == create.GetDefinition());
+
+   const auto number = MetaConstOf<::NumberButNamed>();
+   (void) MetaDataOf<ExactMatchTests::NumberButNamedByCTTI>();
+   REQUIRE(RTTI::Registry::DisambiguateMeta("NumberButNamedByCTTI") == number.GetDefinition());
+
+   const auto datum = MetaDataOf<ExactMatchTests::Datum>();
+   (void) MetaTagOf<ExactMatchTests::QualifiedDatum>();
+   REQUIRE(RTTI::Registry::DisambiguateMeta("exactdatum") == datum.GetDefinition());
+
+   const auto data = MetaDataOf<ExactMatchTests::ClashData>();
+   const auto tag = MetaTagOf<ExactMatchTests::ClashTag>();
+   (void) MetaTagOf<ExactMatchTests::QualifiedClash>();
+   REQUIRE(RTTI::Registry::DisambiguateMeta("ExactClash") == data.GetDefinition());
+   REQUIRE(RTTI::Registry::DisambiguateMeta("exactclash") == tag.GetDefinition());
+
+   (void) MetaTagOf<ExactMatchTests::FirstPartial>();
+   (void) MetaTagOf<ExactMatchTests::SecondPartial>();
+   REQUIRE_THROWS(RTTI::Registry::DisambiguateMeta("noexact"));
+}
 
 SCENARIO("Comparing different meta types with one another") {
    GIVEN("Reflected types") {

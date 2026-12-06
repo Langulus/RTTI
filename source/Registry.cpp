@@ -313,8 +313,7 @@ namespace Langulus::RTTI
    }
    
    /// Disambiguate a token. Works in the following way:                      
-   ///   1. Checks keyword for an exact match (not case-sensitive)            
-   ///      If such is found, the meta is returned directly                   
+   ///   1. Prefer exact matches (not case-sensitive) over partial matches
    ///   2. If multiple keywords match partially:                             
    ///      a. Meta-data and meta-tags are always with higher priority than   
    ///         meta-verbs and meta-constants.                                 
@@ -341,19 +340,32 @@ namespace Langulus::RTTI
       // contain the provided keyword (not case sensitive)              
       const auto lowercased = Inner::ToLowercase(keyword);
       MetaSet origins;
+      MetaSet exact_origins;
       for (auto& meta : symbols) {
          LglsAssumeDevAndOptimize(meta, "Bad meta");
          if (not meta->mNameOfLowercased.contains(lowercased))
             continue;
-         
+
+         bool exact = meta->mNameOfLowercased == lowercased;
+         if (auto verb = dynamic_cast<DefinitionVerb const*>(meta)) {
+            exact = verb->mNameOf == lowercased
+               or verb->mNameOfReverse == lowercased
+               or verb->mOperatorStripped == lowercased
+               or verb->mOperatorReverseStripped == lowercased;
+         }
+
+         auto origin = meta;
          if (auto dmeta = dynamic_cast<DefinitionData const*>(meta)) {
             if (dmeta->mOrigin)
-               origins.insert(dmeta->mOrigin);
-            else
-               origins.insert(meta);
+               origin = dmeta->mOrigin;
          }
-         else origins.insert(meta);
+         origins.insert(origin);
+         if (exact)
+            exact_origins.insert(origin);
       }
+
+      if (not exact_origins.empty())
+         origins = LglsMov(exact_origins);
 
       LglsAssert(not origins.empty(),
          "No relevant origins for keyword", ": `", keyword, '`');
@@ -1065,6 +1077,10 @@ namespace Langulus::RTTI
    /// Get the shortest possible unambiguous token                            
    ///   @return the token                                                    
    auto Registry::GetShortestUnambiguousToken(Inner::Definition const* of) -> std::string {//TODO this is probably trash
+      // C++ names such as "Many const*" aren't valid lookup tokens; preserve
+      // the full name instead of passing it to GetAmbiguousMeta.
+      if (of->mNameOf.find(' ') != std::string::npos)
+         return of->mNameOf;
       auto& ambiguous = GetAmbiguousMeta(of->mNameOf);
       if (ambiguous.size() == 1)
          return std::string {Inner::ToLastToken(of->mNameOf)};

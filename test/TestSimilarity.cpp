@@ -7,7 +7,116 @@
 ///                                                                           
 #include <Langulus/Testing/CommonTypes.hpp>
 #include <Langulus/MetaOf.hpp>
+#include <cstddef>
+#include <limits>
 
+
+namespace CastsToTests
+{
+   struct Array {
+      int values[3];
+      using CTTI_Members = Members<&Array::values>;
+   };
+
+   struct DerivedArray : Array {
+      using CTTI_Bases = Types<Array, int>;
+      using CTTI_Members = NoTypes;
+   };
+
+   struct PaddedArray {
+      int values[3];
+      int extra;
+      using CTTI_Members = Members<&PaddedArray::values>;
+   };
+
+   struct OverlappingMembers {
+      union { int first; int second; };
+      int extra;
+      using CTTI_Bases = int;
+      using CTTI_Members = Members<&OverlappingMembers::first, &OverlappingMembers::second>;
+   };
+
+   struct CustomArray {
+      int first;
+      int second;
+      using CTTI_Typed = int;
+      using CTTI_Array = Yes<2>;
+   };
+
+   struct CustomArrayMember {
+      CustomArray values;
+      using CTTI_Members = Members<&CustomArrayMember::values>;
+   };
+
+   struct ForeignOwner {
+      int values[3];
+   };
+
+   struct WrongOwner {
+      int values[3];
+      using CTTI_Members = Members<&ForeignOwner::values>;
+   };
+
+   struct CertifiedPair {
+      int first;
+      int second;
+      using CTTI_Typed = int;
+      using CTTI_Members = Members<&CertifiedPair::first, &CertifiedPair::second>;
+      using CTTI_ContiguousLayoutOwner = CertifiedPair;
+
+      static consteval bool CTTI_ContiguousLayout() {
+         return std::is_standard_layout_v<CertifiedPair>
+            and sizeof(CertifiedPair) == 2*sizeof(int)
+            and offsetof(CertifiedPair, first) == 0
+            and offsetof(CertifiedPair, second) == sizeof(int)
+            and Same<MembersOf<CertifiedPair>, Members<&CertifiedPair::first, &CertifiedPair::second>>;
+      }
+   };
+
+   struct ForeignCertificate {
+      int first;
+      int second;
+      using CTTI_Typed = int;
+      using CTTI_Members = Members<&ForeignCertificate::first, &ForeignCertificate::second>;
+      using CTTI_ContiguousLayoutOwner = CertifiedPair;
+      static consteval bool CTTI_ContiguousLayout() { return true; }
+   };
+}
+
+TEST_CASE("CastsTo requires an exact proven member layout") {
+   const auto number = MetaDataOf<AbstractNumber>();
+   const auto integer = MetaDataOf<int>();
+   const auto real = MetaDataOf<float>();
+   const auto array = MetaDataOf<CastsToTests::Array>();
+   const auto derived = MetaDataOf<CastsToTests::DerivedArray>();
+
+   REQUIRE(array.CastsTo(integer, 3));
+   REQUIRE(array.CastsTo(number, 3));
+   REQUIRE(array.CastsTo(integer, 3, true));
+   REQUIRE_FALSE(array.CastsTo(integer, 1));
+   REQUIRE_FALSE(array.CastsTo(integer, 2));
+   REQUIRE_FALSE(array.CastsTo(integer, 4));
+   REQUIRE_FALSE(array.CastsTo(integer, std::numeric_limits<size_t>::max(), true));
+   REQUIRE_FALSE(array.CastsTo(real, 3));
+   REQUIRE_FALSE(array.CastsTo(number, 3, true));
+   REQUIRE(derived.CastsTo(integer, 3));
+   REQUIRE_FALSE(derived.CastsTo(integer, 1));
+   REQUIRE_FALSE(derived.CastsTo(integer, 2));
+
+   REQUIRE_FALSE(MetaDataOf<CastsToTests::PaddedArray>().CastsTo(integer, 3));
+   REQUIRE_FALSE(MetaDataOf<CastsToTests::OverlappingMembers>().CastsTo(integer, 1));
+   REQUIRE_FALSE(MetaDataOf<CastsToTests::OverlappingMembers>().CastsTo(integer, 2));
+   REQUIRE_FALSE(MetaDataOf<CastsToTests::CustomArrayMember>().CastsTo(integer, 2));
+   REQUIRE_FALSE(MetaDataOf<CastsToTests::WrongOwner>().CastsTo(integer, 3));
+
+   const auto pair = MetaDataOf<CastsToTests::CertifiedPair>();
+   REQUIRE(pair.CastsTo(integer, 2, true));
+   REQUIRE(pair.CastsTo(number, 2));
+   REQUIRE_FALSE(pair.CastsTo(integer, 1));
+   REQUIRE_FALSE(pair.CastsTo(integer, 3));
+   REQUIRE(MetaDataOf<const CastsToTests::CertifiedPair>().CastsTo(number, 2));
+   REQUIRE_FALSE(MetaDataOf<CastsToTests::ForeignCertificate>().CastsTo(integer, 2));
+}
 
 TEST_CASE_TEMPLATE("Unsigned integer RTTI interpretation", TestType,
    uint8_t, uint16_t, uint32_t, uint64_t

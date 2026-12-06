@@ -555,6 +555,12 @@ namespace Langulus::RTTI
                   DefinitionConst::Reflect<T, C>()
                );
             }
+            #if LANGULUS_FEATURE(MANAGED_REFLECTION) and (not LANGULUS_FEATURE(LOGGING) or defined(LANGULUS_LOGGER_DISABLE_ERRORS))
+               // Without error logging, propagate the collision instead.
+               catch (MetaException const&) {
+                  throw;
+               }
+            #endif
             catch(...) {
                // A constant might raise an exception if it conflicts   
                // with another registered meta. It should log an error, 
@@ -567,9 +573,18 @@ namespace Langulus::RTTI
       if constexpr (not CT::Void<MEMBERS>) {
          // Reflecting members                                          
          ForEach(MEMBERS{}, [&definition]<class M>{
-            definition.mCurrentBoundary.mMembers.push_back(
-               Member::From<M>()
-            );
+            auto member = Member::From<M, T>();
+            if constexpr (requires {
+               typename T::CTTI_ContiguousLayoutOwner;
+               { T::CTTI_ContiguousLayout() } -> ::std::same_as<bool>;
+            }) {
+               if constexpr (::std::is_same_v<T, typename T::CTTI_ContiguousLayoutOwner>
+                          and CT::Typed<T> and T::CTTI_ContiguousLayout()) {
+                  member.contiguousGroup = true;
+                  member.contiguousType = Reflect<TypeOf<T>>;
+               }
+            }
+            definition.mCurrentBoundary.mMembers.push_back(::std::move(member));
          });
       }
       
@@ -1232,7 +1247,9 @@ namespace Langulus::RTTI
    void DefinitionData::FillMorphisms() {
       ForEach(GatherMorphismsFrom<T>{}, [this]<class TO_RAW>{
          using TO = CT::ReflectedAs<TO_RAW>;
-         static_assert(CT::NotVoid<TO>,
+         //static_assert(CT::NotVoid<TO>,
+         //   "Can't convert to a type marked void: " + CppNameOf<TO_RAW>());
+         static_assert(not ::std::is_void_v<TO>,
             "Can't convert to a type marked void: " + CppNameOf<TO_RAW>());
             
          auto destination_type = const_cast<DefinitionData*>(Reflect<TO>());
@@ -1293,7 +1310,7 @@ namespace Langulus::RTTI
 
    /// Generate a member definition                                           
    ///   @return the generated member descriptor                              
-   template<class HANDLE>
+   template<class HANDLE, class OWNER>
    auto DefinitionData::Member::From() -> Member {
       using THIS = typename HANDLE::Owner;
       static_assert(CT::NotConvoluted<THIS>, "Can't have qualifiers here");
@@ -1306,6 +1323,8 @@ namespace Langulus::RTTI
       Member m;
       m.type = Reflect<AS>;
       m.extent = ExtentOf<DATA>;
+      m.contiguous = ::std::is_same_v<AS, ::std::remove_extent_t<DATA>>
+         and (::std::is_same_v<THIS, OWNER> or ::std::derived_from<OWNER, THIS>);
       m.member = [](void* owner) -> void* {
          auto context = static_cast<THIS*>(owner);
          return &(context->*HANDLE::Handle);

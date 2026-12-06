@@ -943,6 +943,9 @@ namespace Langulus::RTTI::Inner
    }
 
    /// Check if this type interprets as another without conversion            
+   /// Reflected homogeneous compositions must match count exactly. Multi-  
+   /// element casts require a proven layout: a whole-object member,        
+   /// compile-time certified members, or a binary-compatible base.          
    ///	@param other the type to try interpreting as                         
    ///	@param count the number of contiguous instances we want casting into 
    ///	@param binary_compatible do we require for the other to be           
@@ -961,18 +964,101 @@ namespace Langulus::RTTI::Inner
          TODO();
       }
 
-      // The base we're searching for can never be binary-compatible,   
-      // so no point in even searching for it.                          
-      if (binary_compatible and count * other.GetSize() != GetSize())
-         return false;
+      // Avoid multiplication overflow while checking the requested size.
+      if (binary_compatible) {
+         const auto elementSize = other.GetSize();
+         if (not elementSize or GetSize() % elementSize
+         or GetSize() / elementSize != count)
+            return false;
+      }
 
       DefinitionData::Base found;
+      const auto matches = [&other](DMeta type) {
+         if (type.IsSame(other))
+            return true;
+         DefinitionData::Base base;
+         return not type.IsSparse() and not other.IsSparse()
+            and type.GetBase(other, 0, base);
+      };
+
+      const auto& members = GetMembers();
+      const auto reflectedCount = [&matches](DMeta type, const auto& self) -> size_t {
+         const auto& reflected = type.GetMembers();
+         if (not reflected.empty()) {
+            size_t total = 0;
+            for (const auto& member : reflected) {
+               if (not matches(DMeta(member.type()))
+               or member.extent > static_cast<size_t>(-1) - total)
+                  return 0;
+               total += member.extent;
+            }
+            return total;
+         }
+         for (const auto& base : type.GetBases()) {
+            if (base.getBase and base.binaryCompatible) {
+               const auto total = self(DMeta(base.type), self);
+               if (total)
+                  return total;
+            }
+         }
+         return 0;
+      };
+      const auto memberCount = reflectedCount(*this, reflectedCount);
+
+      if (memberCount > 1 and memberCount != count)
+         return false;
+
+      if (memberCount == count and members.size() == 1) {
+         const auto& member = members.front();
+         const DMeta element = member.type();
+         const auto elementSize = element.GetSize();
+         DefinitionData::Base elementBase;
+         const bool compatible = element.IsSame(other)
+            or other.IsAbstract()
+            or (element.GetBase(other, 0, elementBase)
+                and elementBase.binaryCompatible);
+         // A real array that fills the entire object cannot have gaps or
+         // start at a nonzero offset. Other member layouts lack offsets.
+         if (member.contiguous and compatible and elementSize
+         and GetSize() % elementSize == 0
+         and GetSize() / elementSize == count)
+            return true;
+      }
+
+      if (memberCount == count and members.size() > 1
+      and members.front().contiguousType) {
+         const DMeta element = members.front().contiguousType();
+         const auto elementSize = element.GetSize();
+         DefinitionData::Base elementBase;
+         const bool compatible = element.IsSame(other)
+            or other.IsAbstract()
+            or (element.GetBase(other, 0, elementBase)
+                and elementBase.binaryCompatible);
+         if (compatible and elementSize and GetSize() % elementSize == 0
+         and GetSize() / elementSize == count) {
+            bool proven = true;
+            for (const auto& member : members) {
+               if (not member.contiguousGroup
+               or not member.contiguousType
+               or not DMeta(member.contiguousType()).IsSame(element)) {
+                  proven = false;
+                  break;
+               }
+            }
+            if (proven)
+               return true;
+         }
+      }
+
       if (count == 1 and GetBase(other, 0, found))
          return true;
 
-      // Check if type is composed of the desired count of other types  
-      // by checking members and their bases.                           
-      //TODO
+      // Only a real base occupying the entire object can establish layout.
+      for (const auto& base : GetBases()) {
+         if (base.getBase and base.binaryCompatible
+         and DMeta(base.type).CastsTo(other, count, binary_compatible, advanced))
+            return true;
+      }
 
       // At this point we're pretty sure that types are incompatible    
       return false;

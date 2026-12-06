@@ -11,6 +11,10 @@
 #include <Langulus/CT/Versioned.hpp>
 #include <Langulus/Assume.hpp>
 
+#if LANGULUS_FEATURE(MANAGED_REFLECTION) and LANGULUS_FEATURE(LOGGING) and not defined(LANGULUS_LOGGER_DISABLE_ERRORS)
+   #include <Langulus/Logger.hpp>
+#endif
+
 #if not LANGULUS_FEATURE(MANAGED_REFLECTION)
    #include <optional>
 #endif
@@ -34,27 +38,32 @@ namespace Langulus::RTTI
    ///   @tparam E the constant to reflect                                    
    template<class OWNER, class NAMED_VALUE>
    auto DefinitionConst::Reflect() -> DefinitionConst const* {
+      std::string token;
+      if constexpr (NAMED_VALUE::Token != "")
+         token += NAMED_VALUE::Token;
+      else {
+         token += static_cast<Token>(NameOf<OWNER>());
+         token += "::";
+         token += LastCppNameOf<NAMED_VALUE::Constant>();
+      }
+
       #if LANGULUS_FEATURE(MANAGED_REFLECTION)
          // Try to get an already existing definition - the const might 
          // have been reflected previously in another shared library    
          const auto cppname = CppNameOf<NAMED_VALUE::Constant>();
          DefinitionConst const* meta = Registry::GetMetaConstByCppName(cppname);
-         if (meta /*and meta->IsInRelevantBoundary()*/)
+         if (meta /*and meta->IsInRelevantBoundary()*/) {
+            if (meta->mNameOfLowercased != Inner::ToLowercase(Inner::NormalizeAtRuntime(token))) {
+               #if LANGULUS_FEATURE(LOGGING) and not defined(LANGULUS_LOGGER_DISABLE_ERRORS)
+                  Logger::Error("Constant value conflict: `", token, "` and `",
+                     meta->mNameOf, "` have the same identity: ", cppname);
+               #endif
+               throw MetaException {"Constant value conflict", HERE()};
+            }
             return meta;
-
-         //TODO move the name forming to IsolateConstant??
-         std::string token;
-         if constexpr (NAMED_VALUE::Token != "")
-            token += NAMED_VALUE::Token;
-         else {
-            token += static_cast<Token>(NameOf<OWNER>());
-            token += "::";
-            token += LastCppNameOf<NAMED_VALUE::Constant>();
          }
 
-         DefinitionConst& definition = meta
-            ? const_cast<DefinitionConst&>(*meta)
-            : Registry::RegisterConst(cppname, token);
+         DefinitionConst& definition = Registry::RegisterConst(cppname, token);
       #else
          // There's no centralized registry when MANAGED_REFLECTION is  
          // disabled, so all we can do is keep a definition on the stack
@@ -66,16 +75,6 @@ namespace Langulus::RTTI
 
          const auto cppname = CppNameOf<NAMED_VALUE::Constant>();
          DefinitionConst& definition = s_definition.emplace(cppname);
-
-         //TODO move the name forming to IsolateConstant??
-         std::string token;
-         if constexpr (NAMED_VALUE::Token != "")
-            token += NAMED_VALUE::Token;
-         else {
-            token += static_cast<Token>(NameOf<OWNER>());
-            token += "::";
-            token += LastCppNameOf<NAMED_VALUE::Constant>();
-         }
       #endif
 
       //                                                                

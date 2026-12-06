@@ -151,12 +151,22 @@ namespace Langulus::RTTI
          FAccessMember member IF_SAFE(= nullptr);
          // Number of elements in mData (in case of an array).          
          size_t extent IF_SAFE(= 1);
+         // The member is a scalar or C array of its reflected type.    
+         bool contiguous = false;
+         // Set only when the exact CTTI_ContiguousLayoutOwner provides
+         // a consteval CTTI_ContiguousLayout() proof that its reflected
+         // members cover contiguous TypeOf<Owner> storage in order.
+         // This is a type-author contract about layout, not a proof of
+         // object lifetime or legal C++ array access.
+         bool contiguousGroup = false;
+         // Element type of that compile-time-proven array.             
+         FTypeRetriever contiguousType = nullptr;
          // Tags.                                                       
          ::std::unordered_set<DefinitionTag const*> tags;
          // Name of the member.                                         
          ::std::string name;
 
-         template<class HANDLE>
+         template<class HANDLE, class OWNER = typename HANDLE::Owner>
          static auto From() -> Member;
       };
       
