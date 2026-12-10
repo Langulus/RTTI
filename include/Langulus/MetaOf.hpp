@@ -8,10 +8,10 @@
 #pragma once
 #include <Langulus/CT/Retype.hpp>
 
-#include "RTTI/MetaData.hpp"
-#include "RTTI/MetaTag.hpp"
-#include "RTTI/MetaConst.hpp"
-#include "RTTI/MetaVerb.hpp"
+#include "MetaData.hpp"
+#include "MetaTag.hpp"
+#include "MetaConst.hpp"
+#include "MetaVerb.hpp"
 
 #include "RTTI/DefinitionData.inl"
 #include "RTTI/DefinitionTag.inl"

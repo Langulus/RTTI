@@ -6,8 +6,8 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Meta.hpp"
-#include "DefinitionVerb.hpp"
+#include "RTTI/Meta.hpp"
+#include "RTTI/DefinitionVerb.hpp"
 
 
 namespace Langulus::RTTI
@@ -119,10 +119,10 @@ namespace Langulus::RTTI
 }
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
-   #include "MetaVerbStructured.inl"
+   #include "RTTI/MetaVerbStructured.inl"
 #endif
 
-#include "MetaVerbNaked.inl"
+#include "RTTI/MetaVerbNaked.inl"
 
 #if LANGULUS_FEATURE(LOGGING)
 namespace fmt

@@ -6,8 +6,8 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Meta.hpp"
-#include "DefinitionData.hpp"
+#include "RTTI/Meta.hpp"
+#include "RTTI/DefinitionData.hpp"
 
 
 namespace Langulus::Fractalloc
@@ -319,10 +319,10 @@ namespace Langulus::RTTI
 }
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
-   #include "MetaDataStructured.inl"
+   #include "RTTI/MetaDataStructured.inl"
 #endif
 
-#include "MetaDataNaked.inl"
+#include "RTTI/MetaDataNaked.inl"
 
 #if LANGULUS_FEATURE(LOGGING)
 namespace fmt

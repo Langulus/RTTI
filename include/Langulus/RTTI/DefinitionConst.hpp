@@ -6,14 +6,13 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Definition.hpp"
+#include "../MetaDefinition.hpp"
 
 
 namespace Langulus::RTTI
 {
    ///                                                                        
    /// A constant value definition                                            
-   ///                                                                        
    class DefinitionConst final : public Inner::Definition {
    protected:
       friend class Registry;
@@ -38,5 +37,3 @@ namespace Langulus::RTTI
          : Definition {cppname} {}
    };
 }
-
-//#include "DefinitionConst.inl"

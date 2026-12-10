@@ -10,7 +10,7 @@
 #include <Langulus/CT/Comparable.hpp>
 #include <Langulus/CT/DefineTag.hpp>
 #include <Langulus/Utils/Pot.hpp>
-#include "Definition.hpp"
+#include "../MetaDefinition.hpp"
 #include <unordered_set>
 #include <unordered_map>
 
@@ -41,7 +41,6 @@ namespace Langulus::RTTI
 
    ///                                                                        
    /// A data definition                                                      
-   ///                                                                        
    class DefinitionData final : public Inner::Definition {
    protected:
       friend class Registry;
@@ -371,9 +370,5 @@ namespace Langulus::RTTI
       
       DefinitionData(Token const& cppname) noexcept
          : Definition {cppname} {}
-      
-      //~DefinitionData();
    };
 }
-
-//#include "DefinitionData.inl"

@@ -7,7 +7,7 @@
 ///                                                                           
 #pragma once
 #include "MetaData.hpp"
-#include "DefinitionConst.hpp"
+#include "RTTI/DefinitionConst.hpp"
 
 
 namespace Langulus::RTTI
@@ -88,7 +88,7 @@ namespace Langulus::RTTI
 }
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
-   #include "MetaConstStructured.inl"
+   #include "RTTI/MetaConstStructured.inl"
 #endif
 
 #if LANGULUS_FEATURE(LOGGING)

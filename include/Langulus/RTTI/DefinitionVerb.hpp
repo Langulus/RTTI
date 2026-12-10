@@ -6,7 +6,7 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Definition.hpp"
+#include "../MetaDefinition.hpp"
 #include <Langulus/CT/DefineVerb.hpp>
 #include <unordered_set>
 
@@ -15,7 +15,6 @@ namespace Langulus::RTTI
 {  
    ///                                                                        
    /// A verb definition                                                      
-   ///                                                                        
    class DefinitionVerb final : public Inner::Definition {
    protected:
       friend class Registry;
@@ -79,8 +78,6 @@ namespace Langulus::RTTI
       
       DefinitionVerb(Token const& cppname) noexcept
          : Definition {cppname} {}
-
-      //~DefinitionVerb();
    };
 
    /// Isolate an operator token                                              
@@ -96,5 +93,3 @@ namespace Langulus::RTTI
       return token.substr(l - token.data(), r - l);
    }
 }
-
-//#include "DefinitionVerb.inl"

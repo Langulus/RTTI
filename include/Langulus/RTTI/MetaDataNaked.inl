@@ -6,7 +6,7 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "MetaData.hpp"
+#include "../MetaData.hpp"
 
 
 namespace Langulus::RTTI::Inner

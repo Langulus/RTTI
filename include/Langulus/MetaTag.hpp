@@ -6,8 +6,8 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Meta.hpp"
-#include "DefinitionTag.hpp"
+#include "RTTI/Meta.hpp"
+#include "RTTI/DefinitionTag.hpp"
 
 
 namespace Langulus::RTTI
@@ -74,7 +74,7 @@ namespace Langulus::RTTI
 }
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
-   #include "MetaTagStructured.inl"
+   #include "RTTI/MetaTagStructured.inl"
 #endif
 
 #if LANGULUS_FEATURE(LOGGING)

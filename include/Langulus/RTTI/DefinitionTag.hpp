@@ -6,14 +6,13 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Definition.hpp"
+#include "../MetaDefinition.hpp"
 
 
 namespace Langulus::RTTI
 {
    ///                                                                        
    /// Tag definition                                                         
-   ///                                                                        
    class DefinitionTag final : public Inner::Definition {
    protected:
       friend class Registry;
@@ -30,9 +29,5 @@ namespace Langulus::RTTI
 
       DefinitionTag(Token const& cppname) noexcept
          : Definition {cppname} {}
-
-      //~DefinitionTag();
    };
 }
-
-//#include "DefinitionTag.inl"

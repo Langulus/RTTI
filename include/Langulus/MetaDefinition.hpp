@@ -13,7 +13,7 @@
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
    #include <unordered_set>
-   #include "Boundary.hpp"
+   #include "RTTI/Boundary.hpp"
 #endif
 
 #define LANGULUS_META_VERBOSITY_MASTER_SWITCH() 0

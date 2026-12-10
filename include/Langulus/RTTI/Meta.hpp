@@ -6,7 +6,7 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Definition.hpp"
+#include "../MetaDefinition.hpp"
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
    #include <array>
