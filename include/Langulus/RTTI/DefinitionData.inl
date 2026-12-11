@@ -680,6 +680,9 @@ namespace Langulus::RTTI
       definition.mOrigin     = Reflect<CT::ReflectedAs<Decay<T>>>();
       definition.ReflectConstOrigin();
 
+      definition.mCurrentBoundary.mResolver
+         = definition.mOrigin->mCurrentBoundary.mResolver;
+
       #if LANGULUS_FEATURE(MANAGED_MEMORY)
          // Make sure that types registered from an external shared     
          // library are always pooled by type, so that we're able to    
@@ -1190,13 +1193,6 @@ namespace Langulus::RTTI
       
       return &definition;
    }
-   
-   /*inline DefinitionData::~DefinitionData() {
-      LglsVerbose(Info, 
-         Logger::Red, "Destroying data definition: ", 
-         Logger::Cyan, mNameOf
-      );
-   }*/
    
    /// Set reflected abilities                                                
    template<class T>

@@ -192,6 +192,8 @@ namespace Langulus::RTTI::Inner
    }
 
    /// Get the reflected resolver                                             
+   ///   @attention resolver is always reflected for the dense type only!     
+   ///      When invoking resolver, make sure you give it a pointer to dense! 
    inline auto MetaDataNaked::GetResolver()
    const noexcept -> DefinitionData::FResolve {
       return mDefinition ? mDefinition->mCurrentBoundary.mResolver : nullptr;

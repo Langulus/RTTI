@@ -163,6 +163,10 @@ namespace Langulus::RTTI
          // Always use the origin cloning routine                       
          mCurrentBoundary.mCloneConstructor
             = mOrigin->mCurrentBoundary.mCloneConstructor;
+
+         // Always use the origin resolver routine                      
+         mCurrentBoundary.mResolver
+            = mOrigin->mCurrentBoundary.mResolver;
       }
 
       if (denserComplete)
@@ -220,6 +224,10 @@ namespace Langulus::RTTI
          // Always use the origin cloning routine                       
          mCurrentBoundary.mCloneConstructor
             = mOrigin->mCurrentBoundary.mCloneConstructor;
+            
+         // Always use the origin resolver routine                      
+         mCurrentBoundary.mResolver
+            = mOrigin->mCurrentBoundary.mResolver;
       }
       
       //                                                                
