@@ -108,66 +108,6 @@ namespace Langulus::RTTI
       };
    }
    
-   
-   /// Reflect an incomplete type                                             
-   ///   @attention only a named spot for the meta data is reserved, but      
-   ///      definition remains incomplete, and any attempt at extracting      
-   ///      incomplete information will result in an exception. The definition
-   ///      is populated, once any of the other Reflect routines are called   
-   ///      from any translation unit, which has the relevant headers.        
-   ///   @tparam T the type to reflect                                        
-   /*template<class T> requires (not CT::Complete<T>)
-   auto DefinitionData::Reflect() -> DefinitionData const* {
-      static_assert(not std::is_bounded_array_v<T>,
-         "Reflecting a bounded array is forbidden to avoid bloat");
-      static_assert(not CT::Volatile<T>,
-         "Can't reflect volatile type, use Devq before reflection");
-      static_assert(not CT::Reference<T>,
-         "Can't reflect reference type, use Deref before reflection");
-      static_assert(not ::std::is_function_v<T>,
-         "Can't reflect this function signature - "
-         "make sure you're using a pointer to it instead");
-
-      constexpr auto cppname = CppNameOf<T>();
-
-      #if LANGULUS_COMPILER(MSVC)
-         static_assert(not cppname.starts_with("`anonymous-namespace'"),
-            "Reflecting types inside anonymous namespaces is disallowed. "
-            "You would expect that the C++ standard demands, "
-            "that these namespaces have unique names generated, however that's not the case. "
-            "Instead, they will all end up in the same `anonymous-namespace', and result in very "
-            "subtle and infuriating bugs when types with the same name are reflected from multiple translation units."
-         );
-      #elif LANGULUS_COMPILER(CLANG)
-         static_assert(not cppname.starts_with("(anonymous namespace)"),
-            "Reflecting types inside anonymous namespaces is disallowed. "
-            "You would expect that the C++ standard demands, "
-            "that these namespaces have unique names generated, however that's not the case. "
-            "Instead, they will all end up in the same (anonymous namespace), and result in very "
-            "subtle and infuriating bugs when types with the same name are reflected from multiple translation units."
-         );
-      #endif
-
-      #if LANGULUS_FEATURE(MANAGED_REFLECTION)
-         // Try to get an already existing definition - the data might  
-         // have been reflected previously in another translation unit  
-         DefinitionData const* meta = Registry::GetMetaDataByCppName(cppname);
-         if (meta)
-            return meta;
-
-         DefinitionData& definition = Registry::RegisterIncompleteData(cppname);
-         return &definition;
-      #else
-         // There's no centralized registry when MANAGED_REFLECTION is  
-         // disabled, so there's nothing we can do with incomplete      
-         // types.                                                      
-         static_assert(false,
-            "Reflecting incomplete types is not supported "
-            "when MANAGED_REFLECTION is disabled"
-         );
-      #endif
-   }*/
-
    /// Reflect or return an already reflected data                            
    ///   @attention when making a shared library and reflecting your types    
    ///      at library initialization, it is recommended you mark all other   
