@@ -6,7 +6,10 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #include <Langulus/RTTI/DefinitionData.hpp>
-#include <Langulus/RTTI/Registry.hpp>
+
+#if LANGULUS_FEATURE(MANAGED_REFLECTION)
+   #include <Langulus/RTTI/Registry.hpp>
+#endif
 
 
 namespace Langulus::RTTI

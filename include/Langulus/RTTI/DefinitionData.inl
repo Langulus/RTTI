@@ -1306,7 +1306,7 @@ namespace Langulus::RTTI
       // I mean... whaddya expect?                                   
       m.invoke = [](void* owner, void const* const* in, void* out) {
          auto context = static_cast<THIS*>(owner);
-         [&in,&out]<class...A, size_t...I>(
+         [&in,&out,&context]<class...A, size_t...I>(
             Types<A...>, ::std::integer_sequence<size_t, I...>&&
          ) {
             *static_cast<RETN*>(out) = (context->*HANDLE::Handle)(
