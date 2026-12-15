@@ -7,6 +7,7 @@
 ///                                                                           
 #include <Langulus/Testing/CommonTypes.hpp>
 #include <Langulus/MetaOf.hpp>
+
 #if LANGULUS_FEATURE(LOGGING) and not defined(LANGULUS_LOGGER_DISABLE_ERRORS)
    #include <Langulus/Logger.hpp>
 #endif
@@ -107,9 +108,7 @@ TEST_CASE("Constant collisions are reported during data reflection") {
       REQUIRE_THROWS_AS(MetaDataOf<ConstantCollisionOwner>(), RTTI::MetaException);
    #endif
 }
-#endif
 
-#if LANGULUS_FEATURE(MANAGED_REFLECTION)
 TEST_CASE("Exact names take precedence over namespaced matches") {
    const auto component = MetaTagOf<ExactMatchTests::Component>();
    (void) MetaTagOf<ExactMatchTests::Key>();
@@ -211,6 +210,7 @@ SCENARIO("Comparing different meta types with one another") {
    }
 }
 
+#if LANGULUS_FEATURE(MANAGED_REFLECTION)
 SCENARIO("Testing ambiguous symbols") {
    GIVEN("Reflected types with similar names in different namespaces") {
       const auto n0t = MetaDataOf<EmptyType>();
@@ -271,7 +271,6 @@ SCENARIO("Testing ambiguous symbols") {
          REQUIRE(found6.size() == 1);
       }
       
-      #if LANGULUS_FEATURE(MANAGED_REFLECTION)
       WHEN("Attempting to disambiguate token") {
          REQUIRE(RTTI::Registry::DisambiguateMeta("emptytype"));
          REQUIRE_THROWS(RTTI::Registry::DisambiguateMeta("::emptytype"));
@@ -284,7 +283,6 @@ SCENARIO("Testing ambiguous symbols") {
          REQUIRE_THROWS(RTTI::Registry::DisambiguateMeta("three"));
          REQUIRE(RTTI::Registry::DisambiguateMeta("MyType"));
       }
-      #endif
 
       WHEN("Meta is retrieved by reflected file extension") {
          auto ImplicitlyReflectedDataWithTraits_meta
@@ -321,16 +319,16 @@ SCENARIO("Testing ambiguous symbols") {
 }
 
 SCENARIO("Resolving data tokens by qualified suffix") {
-   const auto first = MetaDataOf<ResolveTestA::Shared::Item>();
+   const auto first  = MetaDataOf<ResolveTestA::Shared::Item>();
    const auto second = MetaDataOf<ResolveTestB::Shared::Item>();
    const auto unique = MetaDataOf<ResolveTestA::Other::Unique>();
-   const auto exact = MetaDataOf<ResolveExact::Item>();
+   const auto exact  = MetaDataOf<ResolveExact::Item>();
    (void) MetaDataOf<ResolveTestA::ResolveExact::Item>();
 
-   REQUIRE(first == RTTI::Registry::ResolveMetaDataToken("ResolveTestA::Shared::Item"));
+   REQUIRE(first  == RTTI::Registry::ResolveMetaDataToken("ResolveTestA::Shared::Item"));
    REQUIRE(second == RTTI::Registry::ResolveMetaDataToken("resolvetestb::shared::item"));
    REQUIRE(unique == RTTI::Registry::ResolveMetaDataToken("other::unique"));
-   REQUIRE(exact == RTTI::Registry::ResolveMetaDataToken("ResolveExact::Item"));
+   REQUIRE(exact  == RTTI::Registry::ResolveMetaDataToken("ResolveExact::Item"));
    REQUIRE_THROWS(RTTI::Registry::ResolveMetaDataToken("Shared::Item"));
    REQUIRE(nullptr == RTTI::Registry::ResolveMetaDataToken("Missing::Unique"));
    REQUIRE(nullptr == RTTI::Registry::ResolveMetaDataToken("ther::Unique"));
@@ -370,6 +368,7 @@ SCENARIO("Testing constants reflected from another translation unit") {
       }
    }
 }
+#endif
 
 SCENARIO("Modifying a data type at runtime") {
    //TODO eventually. must be constrained for the boundary-specific reflection - you can never modify master records, and any modification
