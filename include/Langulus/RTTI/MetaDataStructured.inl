@@ -943,9 +943,9 @@ namespace Langulus::RTTI::Inner
    }
 
    /// Check if this type interprets as another without conversion            
-   /// Reflected homogeneous compositions must match count exactly. Multi-  
-   /// element casts require a proven layout: a whole-object member,        
-   /// compile-time certified members, or a binary-compatible base.          
+   /// Reflected homogeneous compositions must match count exactly. Multi-    
+   /// element casts require a proven layout: a whole-object member,          
+   /// compile-time certified members, or a binary-compatible base.           
    ///	@param other the type to try interpreting as                         
    ///	@param count the number of contiguous instances we want casting into 
    ///	@param binary_compatible do we require for the other to be           
@@ -964,7 +964,7 @@ namespace Langulus::RTTI::Inner
          TODO();
       }
 
-      // Avoid multiplication overflow while checking the requested size.
+      // Avoid multiplication overflow while checking the requested size
       if (binary_compatible) {
          const auto elementSize = other.GetSize();
          if (not elementSize or GetSize() % elementSize

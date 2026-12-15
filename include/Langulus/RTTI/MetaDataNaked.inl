@@ -460,17 +460,6 @@ namespace Langulus::RTTI::Inner
       return mDefinition->mCurrentBoundary.mMorphismsTo;
    }
    
-   /// Get morphisms from other types                                         
-   /*inline auto MetaDataNaked::GetMorphismsFrom()
-   const noexcept -> DefinitionData::MorphismList const& {
-      if (not mDefinition) {
-         static const DefinitionData::MorphismList fallback;
-         return fallback;
-      }
-
-      return mDefinition->mCurrentBoundary.mMorphismsFrom;
-   }*/
-   
    /// Get a specific coverter, if it exists.                                 
    /// This will check if this type has a morphism TO the desired type, or    
    /// the desired type has a morphism FROM this type.                        
@@ -484,9 +473,131 @@ namespace Langulus::RTTI::Inner
       if (found != mDefinition->mCurrentBoundary.mMorphismsTo.end())
          return found->second;
 
-      /*found = other->mCurrentBoundary.mMorphismsFrom.find(mDefinition);
-      if (found != other->mCurrentBoundary.mMorphismsFrom.end())
-         return found->second;*/
       return {nullptr, nullptr};
+   }
+
+   /// Check if this type interprets as another without conversion            
+   /// Reflected homogeneous compositions must match count exactly. Multi-    
+   /// element casts require a proven layout: a whole-object member,          
+   /// compile-time certified members, or a binary-compatible base.           
+   ///	@param other the type to try interpreting as                         
+   ///	@param count the number of contiguous instances we want casting into 
+   ///	@param binary_compatible do we require for the other to be           
+   ///      binary compatible with this                                       
+   ///   @param advanced whether or not to do an advanced search in the       
+   ///      opposite inheritance order                                        
+   ///	@return true if this type interprets as other[count]                 
+   inline bool MetaDataNaked::CastsTo(
+      MetaDataNaked other, size_t count, bool binary_compatible, bool advanced
+   ) const {
+      LglsAssumeUser(count >= 1, "Invalid count");
+      if (Is(other) and count == 1)
+         return true;
+
+      if (IsSparse() and other.IsSparse() and advanced and count == 1) {
+         // We're allowed to downcast                                   
+         TODO();
+      }
+
+      // Avoid multiplication overflow while checking the requested size
+      if (binary_compatible) {
+         const auto elementSize = other.GetSize();
+         if (not elementSize or GetSize() % elementSize
+         or GetSize() / elementSize != count)
+            return false;
+      }
+
+      DefinitionData::Base found;
+      const auto matches = [&other](MetaDataNaked type) {
+         if (type.IsSame(other))
+            return true;
+         DefinitionData::Base base;
+         return not type.IsSparse() and not other.IsSparse()
+            and type.GetBase(other, 0, base);
+      };
+
+      const auto& members = GetMembers();
+      const auto reflectedCount = [&matches](MetaDataNaked type, const auto& self) -> size_t {
+         const auto& reflected = type.GetMembers();
+         if (not reflected.empty()) {
+            size_t total = 0;
+            for (const auto& member : reflected) {
+               if (not matches(MetaDataNaked(member.type()))
+               or member.extent > static_cast<size_t>(-1) - total)
+                  return 0;
+               total += member.extent;
+            }
+            return total;
+         }
+         for (const auto& base : type.GetBases()) {
+            if (base.getBase and base.binaryCompatible) {
+               const auto total = self(MetaDataNaked(base.type), self);
+               if (total)
+                  return total;
+            }
+         }
+         return 0;
+      };
+
+      const auto memberCount = reflectedCount(*this, reflectedCount);
+      if (memberCount > 1 and memberCount != count)
+         return false;
+
+      if (memberCount == count and members.size() == 1) {
+         const auto& member = members.front();
+         const MetaDataNaked element = member.type();
+         const auto elementSize = element.GetSize();
+         DefinitionData::Base elementBase;
+         const bool compatible = element.IsSame(other)
+            or other.IsAbstract()
+            or (element.GetBase(other, 0, elementBase)
+                and elementBase.binaryCompatible);
+
+         // A real array that fills the entire object cannot have gaps or
+         // start at a nonzero offset. Other member layouts lack offsets.
+         if (member.contiguous and compatible and elementSize
+         and GetSize() % elementSize == 0
+         and GetSize() / elementSize == count)
+            return true;
+      }
+
+      if (memberCount == count and members.size() > 1
+      and members.front().contiguousType) {
+         const MetaDataNaked element = members.front().contiguousType();
+         const auto elementSize = element.GetSize();
+         DefinitionData::Base elementBase;
+         const bool compatible = element.IsSame(other)
+            or other.IsAbstract()
+            or (element.GetBase(other, 0, elementBase)
+                and elementBase.binaryCompatible);
+
+         if (compatible and elementSize and GetSize() % elementSize == 0
+         and GetSize() / elementSize == count) {
+            bool proven = true;
+            for (const auto& member : members) {
+               if (not member.contiguousGroup
+               or not member.contiguousType
+               or not MetaDataNaked(member.contiguousType()).IsSame(element)) {
+                  proven = false;
+                  break;
+               }
+            }
+            if (proven)
+               return true;
+         }
+      }
+
+      if (count == 1 and GetBase(other, 0, found))
+         return true;
+
+      // Only a real base occupying the entire object can establish layout.
+      for (const auto& base : GetBases()) {
+         if (base.getBase and base.binaryCompatible
+         and MetaDataNaked(base.type).CastsTo(other, count, binary_compatible, advanced))
+            return true;
+      }
+
+      // At this point we're pretty sure that types are incompatible    
+      return false;
    }
 }
