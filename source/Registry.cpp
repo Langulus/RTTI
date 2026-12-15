@@ -713,21 +713,12 @@ namespace Langulus::RTTI
 
       const auto token = Inner::ToLowercase(token_messy);
       const auto tokenRev = Inner::ToLowercase(tokenRev_messy);//TODO make them lowercase at compile-time
-      /*LglsAssert(token != tokenRev,
-         "Verb can't have the same positive and negative tokens for: ", cppname);*/
       LglsAssert(not token.empty() and not tokenRev.empty(),
          "Invalid verb tokens are not allowed - "
          "you have equipped your verb (or its base) with an invalid CTTI_DefineVerb. "
          "If you want to disable negative token, just make it the same as the positive. "
          "The verb in question is: ", cppname);
-
-      /*LglsAssert(op != opRev or op.empty(),
-         "Verb can't have the same positive and negative operators for: ", cppname);*/
-      /*LglsAssert(IsASCII(op),
-         "Verb positive operator isn't ASCII for: ", cppname);
-      LglsAssert(IsASCII(opRev),
-         "Verb reverse operator isn't ASCII for: ", cppname);*///TODO checked at compile-time, right?
-
+         
       // Make sure scripting token doesn't conflict with other metas    
       // that use a lowercase first letter, such as tags                
       auto lowercased_token = Inner::ToLowercase(token);

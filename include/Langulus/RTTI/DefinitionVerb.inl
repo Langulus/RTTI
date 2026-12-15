@@ -54,7 +54,7 @@ namespace Langulus::RTTI
          // have been reflected previously in another shared library    
          const auto cppname = CppNameOf<T>();
          DefinitionVerb const* meta = Registry::GetMetaVerbByCppName(cppname);
-         if (meta /*and meta->IsInRelevantBoundary()*/)
+         if (meta)
             return meta;
          
          const auto verbPos = PositiveNameOfVerb<T>;
@@ -76,18 +76,18 @@ namespace Langulus::RTTI
          const auto cppname = CppNameOf<T>();
          DefinitionVerb& definition = s_definition.emplace(cppname);
 
-         definition.mNameOf = Inner::ToLowercase(NameOfVerb<T>());
+         definition.mNameOf = Inner::ToLowercase(PositiveNameOfVerb<T>);
          LglsAssert(not definition.mNameOf.empty(),
             "Invalid verb token is not allowed - "
             "you have equipped your verb (or its base) with an empty CTTI_DefineVerb. "
             "The verb in question is: ", cppname);
 
-         definition.mNameOfReverse = Inner::ToLowercase(NameOfVerbReverse<T>());
+         definition.mNameOfReverse = Inner::ToLowercase(NegativeNameOfVerb<T>);
          LglsAssert(definition.mNameOf != definition.mNameOfReverse,
             "Verb can't have the same positive and negative tokens for: ", cppname);
 
-         definition.mOperator = Inner::ToLowercase(OperatorOfVerb<T>());
-         definition.mOperatorReverse = Inner::ToLowercase(OperatorOfVerbReverse<T>());
+         definition.mOperator = Inner::ToLowercase(PositiveOperatorOfVerb<T>);
+         definition.mOperatorReverse = Inner::ToLowercase(NegativeOperatorOfVerb<T>);
          LglsAssert(definition.mOperator != definition.mOperatorReverse or definition.mOperator.empty(),
             "Verb can't have the same positive and negative operators for: ", cppname);
          LglsAssert(IsASCII(definition.mOperator),
@@ -107,9 +107,6 @@ namespace Langulus::RTTI
          definition.mPrecedence = CTTI::DefineVerb<T>::Precedence;
       else
          definition.mPrecedence = T::CTTI_DefineVerb::Precedence;
-
-      /*if constexpr (requires { FContextless {&T::ExecuteContextless}; })
-         definition.mCurrentBoundary.mContextless = &T::ExecuteContextless;*/
 
       #if LANGULUS_FEATURE(MANAGED_REFLECTION)
          if (definition.mOperator.size()) {
@@ -211,10 +208,6 @@ namespace Langulus::RTTI
       
       return &definition;
    }
-
-   /*inline DefinitionVerb::~DefinitionVerb() {
-      VERBOSE(Logger::Red, "Destroying verb definition: ", Logger::DarkGreen, mNameOf);
-   }*/
 }
 
 #undef VERBOSE
