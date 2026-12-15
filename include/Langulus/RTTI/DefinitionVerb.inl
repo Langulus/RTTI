@@ -95,8 +95,8 @@ namespace Langulus::RTTI
          LglsAssert(IsASCII(definition.mOperatorReverse),
             "Verb reverse operator isn't ASCII for: ", cppname);
 
-         definition.mOperatorStripped = Inner::StripSpaces(definition.mOperator);
-         definition.mOperatorReverseStripped = Inner::StripSpaces(definition.mOperatorReverse);
+         definition.mOperatorStripped = IsolateOperator(definition.mOperator);
+         definition.mOperatorReverseStripped = IsolateOperator(definition.mOperatorReverse);
       #endif
 
       //                                                                
