@@ -46,8 +46,8 @@ auto Langulus::RTTI::GetBoundaryOf(void const* addr) -> ::std::string {
 /// program closes.                                                           
 auto Langulus::RTTI::GetMainBoundary() -> ::std::string {
    LglsDisableWarningPush
-   LglsDisableWarning_MicrosoftCast
-      return GetBoundaryOf(static_cast<void const*>(&GetMainBoundary));
+   LglsDisableWarning_MicrosoftCast //TODO is this really needed when we use reinterpret_cast?
+      return GetBoundaryOf(reinterpret_cast<void const*>(&GetMainBoundary));
    LglsDisableWarningPop
 }
 
