@@ -16,23 +16,12 @@ if (PROJECT_IS_TOP_LEVEL OR NOT LANGULUS)
 endif()
 
 # Build and install library                                                 
-add_langulus_library(LangulusRTTI
-   SOURCES  $<TARGET_OBJECTS:LangulusLogger>
-            $<$<BOOL:${LANGULUS_OPTION_MANAGED_REFLECTION}>:source/Registry.cpp source/Boundary.cpp>
+add_langulus_component(LangulusRTTI
+   SOURCES  $<$<BOOL:${LANGULUS_OPTION_MANAGED_REFLECTION}>:source/Registry.cpp source/Boundary.cpp>
             source/DefinitionData.cpp
-)
-
-target_include_directories(LangulusRTTI
-   PUBLIC   include
-)
-
-target_link_libraries(LangulusRTTI
-   PUBLIC   LangulusCT
-            LangulusLogger
-)
-
-target_compile_definitions(LangulusRTTI
-   PRIVATE  LANGULUS_EXPORT_ALL
+   INCLUDE_DIRECTORIES include
+   COMPONENTS LangulusLogger
+   INTERFACES LangulusCT
 )
 
 if(LANGULUS_OPTION_TESTING)

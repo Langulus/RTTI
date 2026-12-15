@@ -1,0 +1,7 @@
+foreach(target IN LISTS IPO_TARGETS)
+   foreach(config RELEASE RELWITHDEBINFO)
+      if(NOT ${target}_${config})
+         message(FATAL_ERROR "IPO is not enabled for ${target} in ${config}")
+      endif()
+   endforeach()
+endforeach()
