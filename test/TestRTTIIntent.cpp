@@ -45,7 +45,7 @@ TEST_CASE_TEMPLATE("Testing refer-constructible types", T
    alignas(T) char storage2[sizeof(T)] {};
    auto test1 = reinterpret_cast<T*>(storage1);
    auto test2 = reinterpret_cast<T*>(storage2);
-   new (test1) T {*test2};//TODO test reflected constructor instead
+   new (test1) T (*test2);//TODO test reflected constructor instead
 }
 
 TEST_CASE_TEMPLATE("Testing non-refer-constructible types", T
@@ -155,7 +155,7 @@ TEST_CASE_TEMPLATE("Testing move-constructible types", T
    alignas(T) char storage2[sizeof(T)] {};
    auto test1 = reinterpret_cast<T*>(storage1);
    auto test2 = reinterpret_cast<T*>(storage2);
-   new (test1) T {LglsMov(*test2)}; //TODO test reflected constructor instead
+   new (test1) T (LglsMov(*test2)); //TODO test reflected constructor instead
 }
 
 TEST_CASE_TEMPLATE("Testing non-move-constructible types", T
