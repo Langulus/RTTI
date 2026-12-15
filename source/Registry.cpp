@@ -313,7 +313,7 @@ namespace Langulus::RTTI
    }
    
    /// Disambiguate a token. Works in the following way:                      
-   ///   1. Prefer exact matches (not case-sensitive) over partial matches
+   ///   1. Prefer exact matches (not case-sensitive) over partial matches    
    ///   2. If multiple keywords match partially:                             
    ///      a. Meta-data and meta-tags are always with higher priority than   
    ///         meta-verbs and meta-constants.                                 

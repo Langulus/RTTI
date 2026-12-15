@@ -109,9 +109,11 @@ TEST_CASE("Constant collisions are reported during data reflection") {
 }
 #endif
 
+#if LANGULUS_FEATURE(MANAGED_REFLECTION)
 TEST_CASE("Exact names take precedence over namespaced matches") {
    const auto component = MetaTagOf<ExactMatchTests::Component>();
    (void) MetaTagOf<ExactMatchTests::Key>();
+
    REQUIRE(RTTI::Registry::DisambiguateMeta("exactcomponent") == component.GetDefinition());
    REQUIRE(RTTI::Registry::DisambiguateMeta("EXACTCOMPONENT") == component.GetDefinition());
 
@@ -143,6 +145,7 @@ TEST_CASE("Exact names take precedence over namespaced matches") {
    (void) MetaTagOf<ExactMatchTests::SecondPartial>();
    REQUIRE_THROWS(RTTI::Registry::DisambiguateMeta("noexact"));
 }
+#endif
 
 SCENARIO("Comparing different meta types with one another") {
    GIVEN("Reflected types") {
@@ -268,6 +271,7 @@ SCENARIO("Testing ambiguous symbols") {
          REQUIRE(found6.size() == 1);
       }
       
+      #if LANGULUS_FEATURE(MANAGED_REFLECTION)
       WHEN("Attempting to disambiguate token") {
          REQUIRE(RTTI::Registry::DisambiguateMeta("emptytype"));
          REQUIRE_THROWS(RTTI::Registry::DisambiguateMeta("::emptytype"));
@@ -280,6 +284,7 @@ SCENARIO("Testing ambiguous symbols") {
          REQUIRE_THROWS(RTTI::Registry::DisambiguateMeta("three"));
          REQUIRE(RTTI::Registry::DisambiguateMeta("MyType"));
       }
+      #endif
 
       WHEN("Meta is retrieved by reflected file extension") {
          auto ImplicitlyReflectedDataWithTraits_meta
