@@ -289,7 +289,6 @@ namespace Langulus::RTTI
          auto GetComparer()           const noexcept -> DefinitionData::FCompare;
          auto GetComparerEqual()      const noexcept -> DefinitionData::FCompareEqual;
          auto GetHasher()             const noexcept -> DefinitionData::FHash;
-         //auto GetDispatcher()         const noexcept -> DefinitionData::FDispatch;
 
          auto GetDeptr(size_t = 1)    const -> MetaDataNaked;
          auto GetOrigin()             const -> MetaDataNaked;
@@ -307,7 +306,6 @@ namespace Langulus::RTTI
          auto GetMethods()            const noexcept -> DefinitionData::MethodList const&;
          auto GetNamedValues()        const noexcept -> DefinitionData::ValuesList const&;
          auto GetMorphismsTo()        const noexcept -> DefinitionData::MorphismList const&;
-         //auto GetMorphismsFrom()      const noexcept -> DefinitionData::MorphismList const&;
          auto GetMorphism(MetaDataNaked) const noexcept -> DefinitionData::Morphism;
 
          bool GetBase(MetaDataNaked type, size_t nth, DefinitionData::Base& base) const;

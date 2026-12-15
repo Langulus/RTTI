@@ -301,12 +301,6 @@ namespace Langulus::RTTI::Inner
       return mDefinition ? mDefinition->mCurrentBoundary.mHasher : nullptr;
    }
 
-   /// Get the reflected dispatcher                                           
-   /*inline auto MetaDataNaked::GetDispatcher()
-   const noexcept -> DefinitionData::FDispatch {
-      return mDefinition ? mDefinition->mCurrentBoundary.mDispatcher : nullptr;
-   }*/
-
    /// Remove a layer of indirection                                          
    ///   @attention will return invalid meta if type is incomplete            
    inline auto MetaDataNaked::GetDeptr(size_t count) const -> MetaDataNaked {
@@ -474,6 +468,99 @@ namespace Langulus::RTTI::Inner
          return found->second;
 
       return {nullptr, nullptr};
+   }
+
+   /// Get a reflected base linked to this meta data definition.              
+   /// Traverses the whole inheritance tree, so can return distant bases.     
+   ///   @param type the type of base to search for, nullptr for any          
+   ///   @param nth use this to get bases by index                            
+   ///   @param base [in/out] base info ends up here if found                 
+   ///   @return true if a base is available                                  
+   inline bool MetaDataNaked::GetBase(MetaDataNaked type, size_t nth, DefinitionData::Base& base) const {
+      auto origin = GetOrigin();
+      if (not origin or not type)
+         return false;
+
+      size_t scanned = 0;
+      for (auto& b : origin.GetBases()) {
+         // Check base                                                  
+         if (type.IsExact(b.type)) {
+            if (scanned == nth) {
+               base = b;
+               return true;
+            }
+            else ++scanned;
+         }
+
+         // Dig deeper                                                  
+         DefinitionData::Base local;
+         size_t index = 0;
+         while (MetaDataNaked(b.type).GetBase(type, index, local)) {
+            if (scanned == nth) {
+               local.binaryCompatible = b.binaryCompatible and local.binaryCompatible;
+               base = local;
+               return true;
+            }
+            else ++scanned;
+            
+            ++index;
+         }
+      }
+
+      return false;
+   }
+
+   /// Get a reflected member by tag, type, and/or offset                     
+   ///   @param tag filter by tag, or nullptr if tag is irrelevant            
+   ///   @param type filter by data type, or nullptr if irrelevant            
+   ///   @param offset considers only matches after that many matches         
+   ///   @return the member interface if found, or nullptr if not             
+   inline auto MetaDataNaked::GetMember(TMeta tag, DMeta type, size_t& offset) const noexcept -> DefinitionData::Member const* {
+      if (not GetOrigin())
+         return nullptr;
+
+      // Search in all bases first                                      
+      for (auto& base : GetBases()) {
+         const auto found = DMeta(base.type).GetMember(tag, type, offset);
+         if (found)
+            return found;
+      }
+
+      // Then locally                                                   
+      for (auto& member : GetMembers()) {
+         // Eliminate by type                                           
+         if (type and not DMeta(member.type()).IsSame(type))
+            continue;
+
+         // Eliminate by tag                                            
+         if (tag and not member.tags.contains(tag.GetDefinition()))
+            continue;
+
+         // Match found                                                 
+         if (0 == offset)
+            return &member;
+
+         // Offset not reached yet                                      
+         --offset;
+      }
+
+      // Nothing was found                                              
+      return nullptr;
+   }
+
+   /// Get a reflected method by name                                         
+   ///   @param name name of the method                                       
+   ///   @return the method interface if found, or nullptr if not             
+   inline auto MetaDataNaked::GetMethod(Token name) const noexcept -> DefinitionData::Method const* {
+      // Then locally                                                   
+      for (auto& method : GetMethods()) {
+         // Eliminate by type                                           
+         if (method.name == name)
+            return &method;
+      }
+
+      // Nothing was found                                              
+      return nullptr;
    }
 
    /// Check if this type interprets as another without conversion            
