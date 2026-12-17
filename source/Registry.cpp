@@ -473,9 +473,6 @@ namespace Langulus::RTTI
       const ::std::string cppname_s {cppname};
       LglsAssumeDev(not mMetaDataByCppName.contains(cppname_s),
          "Data with this name is already registered: ", cppname);
-      
-      /*LglsAssert(not mMetaTagsByCppName.contains(cppname_s),
-         "Data type already registered as tag: ", cppname);*/
       LglsAssert(not mMetaVerbsByCppName.contains(cppname_s),
          "Data type already registered as verb: ", cppname);
       LglsAssert(not mMetaConstantsByCppName.contains(cppname_s),
@@ -499,9 +496,6 @@ namespace Langulus::RTTI
       const ::std::string cppname_s {cppname};
       LglsAssumeDev(not mMetaDataByCppName.contains(cppname_s),
          "Data with this name is already registered: ", cppname);
-      
-      /*LglsAssert(not mMetaTagsByCppName.contains(cppname_s),
-         "Data type already registered as tag: ", cppname);*/
       LglsAssert(not mMetaVerbsByCppName.contains(cppname_s),
          "Data type already registered as verb: ", cppname);
       LglsAssert(not mMetaConstantsByCppName.contains(cppname_s),
@@ -627,7 +621,7 @@ namespace Langulus::RTTI
    ///   @attention assumes token is not yet registered                       
    ///   @param cppname the C++ type name to register                         
    ///   @param token_messy the custom token used in scripting                
-   ///   @return the newly defined meta tag for that token                  
+   ///   @return the newly defined meta tag for that token                    
    auto Registry::RegisterTag(Token const& cppname, Token const& token_messy) -> DefinitionTag& {
       const ::std::string cppname_s {cppname};
       LglsAssumeDev(not mMetaTagsByCppName.contains(cppname_s),
@@ -827,7 +821,6 @@ namespace Langulus::RTTI
       LglsAssumeDev(not token.empty(), "Bad file extension");
       LglsAssumeDevAndOptimize(type, "Bad meta data for file extension: ", token);
 
-      //const auto lc = Inner::ToLowercase(token);
       const auto foundToken = mFileDatabase.find(::std::string{token});
       if (foundToken == mFileDatabase.end())
          mFileDatabase[::std::string{token}].insert({type});
@@ -1067,11 +1060,12 @@ namespace Langulus::RTTI
 
    /// Get the shortest possible unambiguous token                            
    ///   @return the token                                                    
-   auto Registry::GetShortestUnambiguousToken(Inner::Definition const* of) -> std::string {//TODO this is probably trash
-      // C++ names such as "Many const*" aren't valid lookup tokens; preserve
-      // the full name instead of passing it to GetAmbiguousMeta.
+   auto Registry::GetShortestUnambiguousToken(Inner::Definition const* of) -> std::string {
+      // C++ names such as "Many const*" aren't valid lookup tokens;    
+      // preserve the full name instead of passing to GetAmbiguousMeta. 
       if (of->mNameOf.find(' ') != std::string::npos)
          return of->mNameOf;
+
       auto& ambiguous = GetAmbiguousMeta(of->mNameOf);
       if (ambiguous.size() == 1)
          return std::string {Inner::ToLastToken(of->mNameOf)};

@@ -462,7 +462,7 @@ namespace Langulus::RTTI::Inner
       if (not mDefinition or not to.mDefinition)
          return {nullptr, nullptr};
 
-      auto other = to.mDefinition;
+      auto other = to.mDefinition->mDecvqAll;
       auto found = mDefinition->mCurrentBoundary.mMorphismsTo.find(other);
       if (found != mDefinition->mCurrentBoundary.mMorphismsTo.end())
          return found->second;

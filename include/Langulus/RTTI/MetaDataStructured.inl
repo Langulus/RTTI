@@ -49,14 +49,6 @@ namespace Langulus::RTTI::Inner
       }
    }
 
-   /// Reset data ID                                                          
-   /*TEMPLATE()
-   constexpr auto ME()::operator = (nullptr_t)
-   noexcept -> MetaDataStructured_XY& {
-      Base::operator = (0);
-      return *this;
-   }*/
-
    /// Reassign data ID                                                       
    TEMPLATE()
    constexpr auto ME()::operator = (DefinitionData const* d)
@@ -800,18 +792,6 @@ namespace Langulus::RTTI::Inner
       static const DefinitionData::MorphismList fallback;
       return fallback;
    }
-   
-   /// Get morphisms from other types                                         
-   /*TEMPLATE()
-   auto ME()::GetMorphismsFrom()
-   const noexcept -> DefinitionData::MorphismList const& {
-      const auto id = Base::GetID();
-      if (id)
-         return Registry::GetMetaDataByID(id, sparse, constant)->mCurrentBoundary.mMorphismsFrom;
-
-      static const DefinitionData::MorphismList fallback;
-      return fallback;
-   }*/
 
    /// Get a specific coverter, if it exists.                                 
    /// This will check if this type has a morphism TO the desired type, or    
@@ -829,10 +809,7 @@ namespace Langulus::RTTI::Inner
       auto found = dfrom->mCurrentBoundary.mMorphismsTo.find(dto->mDecvqAll);
       if (found != dfrom->mCurrentBoundary.mMorphismsTo.end())
          return found->second;
-
-      /*found = dto->mCurrentBoundary.mMorphismsFrom.find(dfrom->mDecvqAll);
-      if (found != dto->mCurrentBoundary.mMorphismsFrom.end())
-         return found->second;*/
+         
       return {nullptr, nullptr};
    }
 
