@@ -370,9 +370,9 @@ namespace Langulus::RTTI
       LglsAssert(not origins.empty(),
          "No relevant origins for keyword", ": `", keyword, '`');
 
-      DefinitionData const* meta_data             IF_SAFE(= nullptr);
-      DefinitionData const* meta_data_exact_match IF_SAFE(= nullptr);
-      DefinitionTag  const* meta_tag              IF_SAFE(= nullptr);
+      DefinitionData const* meta_data IF_SAFE(= nullptr);
+      DefinitionTag  const* meta_tag  IF_SAFE(= nullptr);
+      DefinitionData const* meta_data_exact_match = nullptr;
       size_t meta_data_encountered = 0;
       size_t meta_tag_encountered  = 0;
 
