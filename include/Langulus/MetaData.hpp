@@ -356,3 +356,23 @@ namespace fmt
    };
 }
 #endif
+
+#include "RTTI/DefinitionData.inl"
+
+namespace Langulus
+{
+   using RTTI::DMeta;
+
+   /// Data definition retrieval.                                             
+   /// Some types, like tags/verbs for example, can be represented both as    
+   /// DMeta and TMeta/VMeta, and this is useful to state a clear intent.     
+   ///   @tparam T type to get data definition from                           
+   ///   @return the definition                                               
+   template<class T>
+   DMeta MetaDataOf() {
+      if constexpr (::std::is_void_v<T>)
+         return {};
+      else
+         return RTTI::DefinitionData::Reflect<CT::ReflectedAs<Deref<T>>>();
+   }
+}

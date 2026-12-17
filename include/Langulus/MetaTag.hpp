@@ -111,3 +111,20 @@ namespace fmt
    };
 }
 #endif
+
+#include "RTTI/DefinitionTag.inl"
+
+namespace Langulus
+{
+   using RTTI::TMeta;
+
+   /// Tag definition retrieval.                                              
+   /// Some types, like tags for example, can be represented both as DMeta    
+   /// and TMeta, and this is useful to state a clear intent.                 
+   ///   @tparam T type to get tag definition from                            
+   ///   @return the definition                                               
+   template<class T>
+   TMeta MetaTagOf() {
+      return RTTI::DefinitionTag::Reflect<Decay<T>>();
+   }
+}

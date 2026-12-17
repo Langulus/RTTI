@@ -158,3 +158,20 @@ namespace fmt
    };
 }
 #endif
+
+#include "RTTI/DefinitionVerb.inl"
+
+namespace Langulus
+{
+   using RTTI::VMeta;
+
+   /// Verb definition retrieval.                                             
+   /// Some types, like verbs for example, can be represented both as DMeta   
+   /// and VMeta, and this is useful to state a clear intent.                 
+   ///   @tparam T type to get verb definition from                           
+   ///   @return the definition                                               
+   template<class T>
+   VMeta MetaVerbOf() {
+      return RTTI::DefinitionVerb::Reflect<Decay<T>>();
+   }
+}

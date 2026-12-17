@@ -125,3 +125,33 @@ namespace fmt
    };
 }
 #endif
+
+#include "RTTI/DefinitionConst.inl"
+
+namespace Langulus
+{
+   using RTTI::CMeta;
+
+   /// Constant definition retrieval                                          
+   ///   @tparam E constant to get definition from                            
+   ///   @return the definition                                               
+   template<auto E>
+   CMeta MetaConstOf() {
+      using T = decltype(E);
+      using CONSTANTS = NamedValuesOf<T>;
+      if constexpr (not CT::Void<CONSTANTS>) {
+         // Reflecting named values                                     
+         auto result = ForEachConstOr(CONSTANTS{}, []<class C>{
+            if constexpr (C::Constant == E)
+               return RTTI::DefinitionConst::Reflect<T, C>();
+            else
+               return No {};
+         });
+         if constexpr (CT::Supported<decltype(result)>)
+            return result;
+         else
+            return {};
+      }
+      return {};
+   }
+}
