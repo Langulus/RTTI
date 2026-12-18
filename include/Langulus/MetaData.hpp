@@ -143,10 +143,7 @@ namespace Langulus::RTTI
          auto GetVersionMinor()       const noexcept -> unsigned;
          auto GetMinAllocation()      const noexcept -> pot_t;
          auto GetAllocationTable()    const noexcept -> size_t const*;
-
-         #if LANGULUS_FEATURE(MANAGED_REFLECTION)
-            auto GetShortestUnambiguousToken() const noexcept -> ::std::string;
-         #endif
+         auto GetShortestUnambiguousToken() const noexcept -> ::std::string;
 
          #if LANGULUS_FEATURE(MANAGED_MEMORY)
             auto GetMinPoolsize()     const noexcept -> pot_t;
@@ -188,7 +185,6 @@ namespace Langulus::RTTI
          auto GetComparer()           const noexcept -> DefinitionData::FCompare;
          auto GetComparerEqual()      const noexcept -> DefinitionData::FCompareEqual;
          auto GetHasher()             const noexcept -> DefinitionData::FHash;
-         //auto GetDispatcher()         const noexcept -> DefinitionData::FDispatch;
          
          auto GetDeptr(size_t = 1)    const -> MetaDataStructured_XY;
          auto GetOrigin()             const -> MetaDataStructured_XY;
@@ -206,7 +202,6 @@ namespace Langulus::RTTI
          auto GetMethods()            const noexcept -> DefinitionData::MethodList const&;
          auto GetNamedValues()        const noexcept -> DefinitionData::ValuesList const&;
          auto GetMorphismsTo()        const noexcept -> DefinitionData::MorphismList const&;
-         //auto GetMorphismsFrom()      const noexcept -> DefinitionData::MorphismList const&;
          auto GetMorphism(MetaDataStructured_XY) const noexcept -> DefinitionData::Morphism;
 
          bool GetBase(MetaDataStructured_XY type, size_t nth, DefinitionData::Base& base) const;

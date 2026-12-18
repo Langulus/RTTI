@@ -9,9 +9,9 @@
 #include "../MetaDefinition.hpp"
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
+   #include "Registry.hpp"
    #include <array>
 #endif
-
 
 namespace Langulus::RTTI
 {
@@ -179,14 +179,19 @@ namespace Langulus::RTTI::Inner
          static const Definition::BoundarySet fallback;
          return fallback;
       }
+   #endif
 
       /// Get the name of the type, the result of NameOf                      
       auto GetShortestUnambiguousToken() const noexcept -> ::std::string {
-         if (mDefinition)
-            return mDefinition->GetShortestUnambiguousToken();
+         if (mDefinition) {
+            #if LANGULUS_FEATURE(MANAGED_REFLECTION)
+               return Registry::GetShortestUnambiguousToken(mDefinition);
+            #else
+               return mDefinition->mNameOf;
+            #endif
+         }
          return T::InvalidName;
       }
-   #endif
 
       /// Get the major version                                               
       unsigned GetVersionMajor() const noexcept {
