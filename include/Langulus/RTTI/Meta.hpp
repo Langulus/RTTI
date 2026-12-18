@@ -190,7 +190,7 @@ namespace Langulus::RTTI::Inner
                return mDefinition->mNameOf;
             #endif
          }
-         return T::InvalidName;
+         return ::std::string{T::InvalidName};
       }
 
       /// Get the major version                                               
