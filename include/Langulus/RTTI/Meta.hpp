@@ -116,10 +116,6 @@ namespace Langulus::RTTI::Inner
 
       constexpr MetaNaked& operator = (MetaNaked const&) noexcept = default;
       constexpr MetaNaked& operator = (MetaNaked&&) noexcept = default;
-      constexpr MetaNaked& operator = (nullptr_t) noexcept {
-         mDefinition = nullptr;
-         return *this;
-      }
       constexpr MetaNaked& operator = (const T* d) noexcept {
          mDefinition = d;
          return *this;
