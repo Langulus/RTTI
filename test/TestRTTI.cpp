@@ -27,6 +27,7 @@ namespace ResolveTestB::Shared { struct Item {}; }
 namespace ResolveTestA::Other { struct Unique {}; }
 namespace ResolveExact { struct Item {}; }
 namespace ResolveTestA::ResolveExact { struct Item {}; }
+namespace N1 { struct TestCreate {}; }
 
 namespace ExactMatchTests {
    struct Component { using CTTI_DefineTag = NamedTag<"ExactComponent">; };
@@ -40,7 +41,7 @@ namespace ExactMatchTests {
    struct SecondPartial { using CTTI_DefineTag = NamedTag<"Second::NoExact">; };
    struct QualifiedPlus { using CTTI_DefineTag = NamedTag<"Math::+">; };
    struct QualifiedMinus { using CTTI_DefineTag = NamedTag<"Math::-">; };
-   struct Destroy {};
+   struct TestDestroy {};
    struct NumberButNamedByCTTI {};
 }
 
@@ -117,10 +118,10 @@ TEST_CASE("Exact names take precedence over namespaced matches") {
    REQUIRE(RTTI::Registry::DisambiguateMeta("EXACTCOMPONENT") == component.GetDefinition());
 
    const auto create = MetaVerbOf<Verbs::TestCreate>();
-   (void) MetaDataOf<N1::Create>();
-   (void) MetaDataOf<ExactMatchTests::Destroy>();
-   REQUIRE(RTTI::Registry::DisambiguateMeta("create") == create.GetDefinition());
-   REQUIRE(RTTI::Registry::DisambiguateMeta("destroy") == create.GetDefinition());
+   (void) MetaDataOf<N1::TestCreate>();
+   (void) MetaDataOf<ExactMatchTests::TestDestroy>();
+   REQUIRE(RTTI::Registry::DisambiguateMeta("testcreate") == create.GetDefinition());
+   REQUIRE(RTTI::Registry::DisambiguateMeta("testdestroy") == create.GetDefinition());
    (void) MetaTagOf<ExactMatchTests::QualifiedPlus>();
    (void) MetaTagOf<ExactMatchTests::QualifiedMinus>();
    REQUIRE(RTTI::Registry::DisambiguateMeta("+") == create.GetDefinition());
@@ -215,7 +216,7 @@ SCENARIO("Testing ambiguous symbols") {
    GIVEN("Reflected types with similar names in different namespaces") {
       const auto n0t = MetaDataOf<EmptyType>();
       const auto n1t = MetaDataOf<N1::EmptyType>();
-      const auto n1c = MetaDataOf<N1::Create>();
+      const auto n1c = MetaDataOf<N1::TestCreate>();
       const auto n2t = MetaDataOf<N2::EmptyType>();
       const auto n3t = MetaDataOf<N3::emptytype>();
       const auto vvv = MetaVerbOf<Verbs::TestCreate>();
@@ -225,7 +226,7 @@ SCENARIO("Testing ambiguous symbols") {
       WHEN("Meta is retrieved by exact token, that is not case-sensitive") {
          REQUIRE(n0t == RTTI::Registry::GetMetaDataByToken("EmptyType"));
          REQUIRE(n1t == RTTI::Registry::GetMetaDataByToken("N1::EmptyType"));
-         REQUIRE(n1c == RTTI::Registry::GetMetaDataByToken("N1::Create"));
+         REQUIRE(n1c == RTTI::Registry::GetMetaDataByToken("N1::TestCreate"));
          REQUIRE(n2t == RTTI::Registry::GetMetaDataByToken("N2::EmptyType"));
          REQUIRE(n3t == RTTI::Registry::GetMetaDataByToken("N3::EmptyType"));
 
@@ -238,15 +239,15 @@ SCENARIO("Testing ambiguous symbols") {
          REQUIRE(n3t == RTTI::Registry::GetMetaDataByToken("n3::emptytype"));
 
          REQUIRE(complexMeta == RTTI::Registry::GetMetaDataByToken("MyType"));
-         REQUIRE(nullptr == RTTI::Registry::GetMetaDataByToken("Create"));
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("Create"));
+         REQUIRE(nullptr == RTTI::Registry::GetMetaDataByToken("TestCreate"));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("TestCreate"));
          REQUIRE(nullptr == RTTI::Registry::GetMetaVerbByToken("N1::EmptyType"));
       }
 
       WHEN("Meta is retrieved by ambiguous token, that is not case-sensitive") {
          auto found0 = RTTI::Registry::GetAmbiguousMeta("emptytype");
          auto found1 = RTTI::Registry::GetAmbiguousMeta("::emptytype");
-         auto found2 = RTTI::Registry::GetAmbiguousMeta("create");
+         auto found2 = RTTI::Registry::GetAmbiguousMeta("testcreate");
          auto found3 = RTTI::Registry::GetAmbiguousMeta("one");
          auto found4 = RTTI::Registry::GetAmbiguousMeta("two");
          auto found5 = RTTI::Registry::GetAmbiguousMeta("three");
@@ -274,7 +275,7 @@ SCENARIO("Testing ambiguous symbols") {
       WHEN("Attempting to disambiguate token") {
          REQUIRE(RTTI::Registry::DisambiguateMeta("emptytype"));
          REQUIRE_THROWS(RTTI::Registry::DisambiguateMeta("::emptytype"));
-         REQUIRE(RTTI::Registry::DisambiguateMeta("create"));
+         REQUIRE(RTTI::Registry::DisambiguateMeta("testcreate"));
          REQUIRE_THROWS(RTTI::Registry::DisambiguateMeta("one"));
          REQUIRE(RTTI::Registry::DisambiguateMeta("YetAnotherNamedType::one"));
          REQUIRE(RTTI::Registry::DisambiguateMeta("ImplicitlyReflectedData::one"));

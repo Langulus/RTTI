@@ -332,8 +332,8 @@ SCENARIO("Testing reflection of names") {
       REQUIRE(meta == MetaVerbOf<Verbs::TestCreate const>());
       REQUIRE(meta == MetaVerbOf<Verbs::TestCreate const&>());
       REQUIRE(meta.GetCppName() == "Langulus::Verbs::TestCreate");
-      REQUIRE(meta.GetPositiveName() == "create");
-      REQUIRE(meta.GetNegativeName() == "destroy");
+      REQUIRE(meta.GetPositiveName() == "testcreate");
+      REQUIRE(meta.GetNegativeName() == "testdestroy");
       REQUIRE(meta.GetPositiveOperator() == " + ");
       REQUIRE(meta.GetNegativeOperator() == " - ");
    }
@@ -702,8 +702,8 @@ SCENARIO("Reflecting a verb") {
       const auto vdef = RTTI::DefinitionVerb::Reflect<Verbs::TestCreate>();
       const VMeta vmeta = MetaVerbOf<Verbs::TestCreate>();
       REQUIRE(vmeta != nullptr);
-      REQUIRE(vmeta.GetPositiveName() == "create");
-      REQUIRE(vmeta.GetNegativeName() == "destroy");
+      REQUIRE(vmeta.GetPositiveName() == "testcreate");
+      REQUIRE(vmeta.GetNegativeName() == "testdestroy");
       REQUIRE(vmeta.GetInfo().starts_with("Used for allocating new elements."));
       REQUIRE(vmeta.GetVersionMajor() == 6);
       REQUIRE(vmeta.GetVersionMinor() == 10);
