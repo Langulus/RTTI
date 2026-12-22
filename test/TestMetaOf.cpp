@@ -334,8 +334,8 @@ SCENARIO("Testing reflection of names") {
       REQUIRE(meta.GetCppName() == "Langulus::Verbs::TestCreate");
       REQUIRE(meta.GetPositiveName() == "testcreate");
       REQUIRE(meta.GetNegativeName() == "testdestroy");
-      REQUIRE(meta.GetPositiveOperator() == " + ");
-      REQUIRE(meta.GetNegativeOperator() == " - ");
+      REQUIRE(meta.GetPositiveOperator() == " +~+ ");
+      REQUIRE(meta.GetNegativeOperator() == " -~- ");
    }
    {
       const TMeta meta = MetaTagOf<Tags::TestName>();
@@ -707,8 +707,8 @@ SCENARIO("Reflecting a verb") {
       REQUIRE(vmeta.GetInfo().starts_with("Used for allocating new elements."));
       REQUIRE(vmeta.GetVersionMajor() == 6);
       REQUIRE(vmeta.GetVersionMinor() == 10);
-      REQUIRE(vmeta.GetPositiveOperator() == " + ");
-      REQUIRE(vmeta.GetNegativeOperator() == " - ");
+      REQUIRE(vmeta.GetPositiveOperator() == " +~+ ");
+      REQUIRE(vmeta.GetNegativeOperator() == " -~- ");
       REQUIRE(vmeta.GetPrecedence() == 5);
 
       auto able = vmeta.GetAble();

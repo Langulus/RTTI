@@ -39,8 +39,8 @@ namespace ExactMatchTests {
    struct QualifiedDatum { using CTTI_DefineTag = NamedTag<"Keyboard::ExactDatum">; };
    struct FirstPartial { using CTTI_DefineTag = NamedTag<"First::NoExact">; };
    struct SecondPartial { using CTTI_DefineTag = NamedTag<"Second::NoExact">; };
-   struct QualifiedPlus { using CTTI_DefineTag = NamedTag<"Math::+">; };
-   struct QualifiedMinus { using CTTI_DefineTag = NamedTag<"Math::-">; };
+   struct QualifiedPositiveOperator { using CTTI_DefineTag = NamedTag<"Math::+~+">; };
+   struct QualifiedNegativeOperator { using CTTI_DefineTag = NamedTag<"Math::-~-">; };
    struct TestDestroy {};
    struct NumberButNamedByCTTI {};
 }
@@ -122,10 +122,10 @@ TEST_CASE("Exact names take precedence over namespaced matches") {
    (void) MetaDataOf<ExactMatchTests::TestDestroy>();
    REQUIRE(RTTI::Registry::DisambiguateMeta("testcreate") == create.GetDefinition());
    REQUIRE(RTTI::Registry::DisambiguateMeta("testdestroy") == create.GetDefinition());
-   (void) MetaTagOf<ExactMatchTests::QualifiedPlus>();
-   (void) MetaTagOf<ExactMatchTests::QualifiedMinus>();
-   REQUIRE(RTTI::Registry::DisambiguateMeta("+") == create.GetDefinition());
-   REQUIRE(RTTI::Registry::DisambiguateMeta("-") == create.GetDefinition());
+   (void) MetaTagOf<ExactMatchTests::QualifiedPositiveOperator>();
+   (void) MetaTagOf<ExactMatchTests::QualifiedNegativeOperator>();
+   REQUIRE(RTTI::Registry::DisambiguateMeta("+~+") == create.GetDefinition());
+   REQUIRE(RTTI::Registry::DisambiguateMeta("-~-") == create.GetDefinition());
 
    const auto number = MetaConstOf<::NumberButNamed>();
    (void) MetaDataOf<ExactMatchTests::NumberButNamedByCTTI>();
@@ -342,14 +342,14 @@ SCENARIO("Testing operators") {
       const auto vvv = MetaVerbOf<Verbs::TestCreate>();
 
       WHEN("Meta is retrieved by operator token, that is not case-sensitive and ignores spaces/tabs/escapes") {
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("+"));
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("-"));
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("      +"));
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("  -"));
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("      +     "));
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("  - "));
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("\t\t + \n   \t\t "));
-         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("\t\t  - \n\t\t"));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("+~+"));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("-~-"));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("      +~+"));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("  -~-"));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("      +~+     "));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("  -~- "));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("\t\t +~+ \n   \t\t "));
+         REQUIRE(vvv == RTTI::Registry::GetMetaVerbByToken("\t\t  -~- \n\t\t"));
          REQUIRE(nullptr == RTTI::Registry::GetMetaVerbByToken("="));
       }
    }
